@@ -1,9 +1,10 @@
-const CACHE_NAME = 'pastry-app-pwa-v1.1';
+const CACHE_NAME = 'pastry-app-pwa-v3';
 const ASSETS = [
     './',
     './index.html',
     './styles.css',
     './app.js',
+    './firebase-sync.js',
     './manifest.json',
     './icon-128.png'
 ];

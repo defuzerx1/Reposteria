@@ -88,9 +88,45 @@ function getStateSnapshot() {
     return { clients: state.clients, products: state.products, transactions: state.transactions, sheetsUrl: state.sheetsUrl };
 }
 
-function saveState() {
-    safeStorageSet(JSON.stringify(getStateSnapshot()));
+function saveState(options = {}) {
+    const snap = getStateSnapshot();
+    safeStorageSet(JSON.stringify(snap));
+    if (!options.skipCloud && window.PastryFirebase && typeof window.PastryFirebase.push === 'function') {
+        clearTimeout(window._fbPushTimer);
+        window._fbPushTimer = setTimeout(() => {
+            window.PastryFirebase.push(snap);
+        }, 350);
+    }
 }
+
+window.applyRemotePastryState = function(remoteData) {
+    if (!remoteData) return;
+    const hasClients = Array.isArray(remoteData.clients);
+    const hasProducts = Array.isArray(remoteData.products);
+    const hasTransactions = Array.isArray(remoteData.transactions);
+    if (!hasClients && !hasProducts && !hasTransactions) return;
+
+    const currentRaw = safeStorageGet();
+    const nextSnapshot = {
+        clients: hasClients ? remoteData.clients : state.clients,
+        products: hasProducts ? remoteData.products : state.products,
+        transactions: hasTransactions ? remoteData.transactions : state.transactions,
+        sheetsUrl: remoteData.sheetsUrl !== undefined ? remoteData.sheetsUrl : state.sheetsUrl
+    };
+    const nextRaw = JSON.stringify(nextSnapshot);
+    if (nextRaw === currentRaw) return;
+
+    state.clients = nextSnapshot.clients;
+    state.products = nextSnapshot.products;
+    state.transactions = nextSnapshot.transactions;
+    state.sheetsUrl = nextSnapshot.sheetsUrl;
+
+    const urlInput = document.getElementById('sheetsUrlInput');
+    if (urlInput) urlInput.value = state.sheetsUrl;
+
+    saveState({ skipCloud: true });
+    renderAll();
+};
 
 function formatUSD(num) {
     return '$' + Number(num || 0).toFixed(2);
@@ -696,6 +732,18 @@ document.addEventListener('DOMContentLoaded', function() {
     if (confirmBtn) confirmBtn.addEventListener('click', confirmDeleteAction);
     loadState();
     renderAll();
+    const initFirebase = () => {
+        if (window.PastryFirebase && typeof window.PastryFirebase.startRealtime === 'function') {
+            window.PastryFirebase.startRealtime((remoteData) => {
+                if (typeof window.applyRemotePastryState === 'function') {
+                    window.applyRemotePastryState(remoteData);
+                }
+            });
+        } else {
+            setTimeout(initFirebase, 150);
+        }
+    };
+    initFirebase();
 });
 
 if ('serviceWorker' in navigator) {
@@ -710,4 +758,28 @@ window.getPastryStateSnapshot = function() {
         storageKey: STORAGE_KEY,
         ...getStateSnapshot()
     };
+};
+
+window.openAuthModal = function() {
+    if (window.PastryFirebase && window.PastryFirebase.getUser && window.PastryFirebase.getUser()) {
+        openTab('products');
+        return;
+    }
+    const modal = document.getElementById('loginModal');
+    if (modal) modal.classList.remove('hidden');
+};
+
+window.handleGoogleLogin = function() {
+    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithGoogle === 'function') {
+        window.PastryFirebase.loginWithGoogle();
+    }
+};
+
+window.handleEmailLogin = function(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmailInput').value.trim();
+    const pass = document.getElementById('loginPasswordInput').value;
+    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithEmail === 'function') {
+        window.PastryFirebase.loginWithEmail(email, pass);
+    }
 };
