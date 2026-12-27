@@ -30,7 +30,6 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 const googleProvider = new GoogleAuthProvider();
 
-// Dedicated document for Pastry App so it never mixes with Registro Diseños
 const PASTRY_DOC_REF = doc(db, "apps", "pastry_app", "data", "reposteria");
 
 let unsubscribeSnapshot = null;
@@ -95,6 +94,8 @@ export async function pushPastryToCloud(snapshot) {
     app: "pastry_app",
     namespace: "reposteria",
     clients: Array.isArray(snapshot.clients) ? snapshot.clients : [],
+    ingredients: Array.isArray(snapshot.ingredients) ? snapshot.ingredients : [],
+    recipes: Array.isArray(snapshot.recipes) ? snapshot.recipes : [],
     products: Array.isArray(snapshot.products) ? snapshot.products : [],
     transactions: Array.isArray(snapshot.transactions) ? snapshot.transactions : [],
     sheetsUrl: snapshot.sheetsUrl || "",
@@ -115,9 +116,7 @@ export async function pullPastryFromCloud() {
   if (!auth.currentUser) return null;
   try {
     const snap = await getDoc(PASTRY_DOC_REF);
-    if (snap.exists()) {
-      return snap.data();
-    }
+    if (snap.exists()) return snap.data();
     return null;
   } catch (err) {
     console.error("Firebase pull error:", err);
@@ -145,9 +144,7 @@ function attachRealtimeListener() {
         pendingOnRemoteData(data);
         setSyncBadge("Firebase en tiempo real activo ✔", "text-emerald-300");
       } finally {
-        setTimeout(() => {
-          isApplyingRemote = false;
-        }, 120);
+        setTimeout(() => { isApplyingRemote = false; }, 120);
       }
     },
     (err) => {
@@ -159,9 +156,7 @@ function attachRealtimeListener() {
 
 export function startPastryRealtimeSync(onRemoteData) {
   pendingOnRemoteData = onRemoteData;
-  if (auth.currentUser) {
-    attachRealtimeListener();
-  }
+  if (auth.currentUser) attachRealtimeListener();
 }
 
 async function loginWithGoogle() {

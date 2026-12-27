@@ -1,4 +1,4 @@
-const STORAGE_KEY = 'pastry_app_registro_v1';
+const STORAGE_KEY = 'pastry_app_registro_v2';
 
 const CLIENT_COLORS = [
     { id: 'violet', label: 'Lila', dot: 'bg-[#b18afc]', ring: 'ring-[#b18afc]/35', border: 'border-l-[#b18afc]', bg: 'bg-[#b18afc]/15', text: 'text-[#b18afc]' },
@@ -9,12 +9,52 @@ const CLIENT_COLORS = [
     { id: 'sky', label: 'Celeste', dot: 'bg-sky-400', ring: 'ring-sky-500/30', border: 'border-l-sky-400', bg: 'bg-sky-500/15', text: 'text-sky-400' }
 ];
 
-const DEFAULT_PRODUCTS = [
-    { id: 'p1', name: 'Pan de Jamón (45 cm)', category: 'Bolsas / Salados', price: 14 },
-    { id: 'p2', name: 'Pan de Jamón (30 cm)', category: 'Bolsas / Salados', price: 10 },
-    { id: 'p3', name: 'Torta Tres Leches', category: 'Tortas', price: 22 },
-    { id: 'p4', name: 'Quesillo Casero', category: 'Postres', price: 12 },
-    { id: 'p5', name: 'Suspiros (Docena)', category: 'Dulces', price: 5 }
+const DEFAULT_INGREDIENTS = [
+    { id: 'ing_aceitunas', name: 'Aceitunas', amount: 200, unit: 'g', price: 1.50 },
+    { id: 'ing_pasas', name: 'Pasas', amount: 100, unit: 'g', price: 0.70 },
+    { id: 'ing_tocineta', name: 'Tocineta', amount: 100, unit: 'g', price: 1.10 },
+    { id: 'ing_agua', name: 'Agua', amount: 1000, unit: 'ml', price: 0.00 },
+    { id: 'ing_sal', name: 'Sal', amount: 1000, unit: 'g', price: 0.60 },
+    { id: 'ing_huevos', name: 'Huevos', amount: 12, unit: 'und', price: 2.40 },
+    { id: 'ing_jamon', name: 'Jamón Ahumado', amount: 1000, unit: 'g', price: 7.50 },
+    { id: 'ing_harina', name: 'Harina de trigo', amount: 1000, unit: 'g', price: 1.40 },
+    { id: 'ing_margarina', name: 'Margarina 250g', amount: 250, unit: 'g', price: 1.00 },
+    { id: 'ing_azucar', name: 'Azúcar', amount: 1000, unit: 'g', price: 1.50 },
+    { id: 'ing_levadura', name: 'Levadura', amount: 100, unit: 'g', price: 1.25 }
+];
+
+const DEFAULT_RECIPES = [
+    {
+        id: 'r_pan_jamon',
+        name: 'Pan de Jamón Grande',
+        portions: 2,
+        pricePerPortion: 10.00,
+        steps: [
+            {
+                id: 'st_relleno',
+                name: 'Relleno',
+                items: [
+                    { ingredientId: 'ing_aceitunas', qty: 200 },
+                    { ingredientId: 'ing_pasas', qty: 100 },
+                    { ingredientId: 'ing_tocineta', qty: 100 },
+                    { ingredientId: 'ing_jamon', qty: 400 }
+                ]
+            },
+            {
+                id: 'st_masa',
+                name: 'Masa',
+                items: [
+                    { ingredientId: 'ing_agua', qty: 260 },
+                    { ingredientId: 'ing_sal', qty: 10 },
+                    { ingredientId: 'ing_huevos', qty: 2 },
+                    { ingredientId: 'ing_harina', qty: 700 },
+                    { ingredientId: 'ing_margarina', qty: 100 },
+                    { ingredientId: 'ing_azucar', qty: 60 },
+                    { ingredientId: 'ing_levadura', qty: 8 }
+                ]
+            }
+        ]
+    }
 ];
 
 const DEFAULT_CLIENTS = [
@@ -28,9 +68,9 @@ const DEFAULT_TRANSACTIONS = [
         clientId: 'c1',
         type: 'debt',
         status: 'completed',
-        title: 'Pan de Jamón (45 cm)',
+        title: 'Pan de Jamón Grande',
         qty: 1,
-        amount: 14,
+        amount: 10,
         note: 'Pedido inicial de ejemplo'
     }
 ];
@@ -38,6 +78,8 @@ const DEFAULT_TRANSACTIONS = [
 let memoryStore = null;
 let state = {
     clients: [],
+    ingredients: [],
+    recipes: [],
     products: [],
     transactions: [],
     sheetsUrl: '',
@@ -46,6 +88,8 @@ let state = {
 };
 let activeClientDetailId = null;
 let pendingDelete = null;
+let draftRecipeSteps = [];
+let activeBatchRecipeId = null;
 
 function getClientColor(colorId) {
     return CLIENT_COLORS.find(c => c.id === colorId) || CLIENT_COLORS[0];
@@ -66,18 +110,23 @@ function loadState() {
         if (raw) {
             const parsed = JSON.parse(raw);
             state.clients = Array.isArray(parsed.clients) ? parsed.clients : DEFAULT_CLIENTS.map(x => ({ ...x }));
-            state.products = Array.isArray(parsed.products) ? parsed.products : DEFAULT_PRODUCTS.map(x => ({ ...x }));
+            state.ingredients = Array.isArray(parsed.ingredients) && parsed.ingredients.length ? parsed.ingredients : DEFAULT_INGREDIENTS.map(x => ({ ...x }));
+            state.recipes = Array.isArray(parsed.recipes) ? parsed.recipes : DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
+            state.products = Array.isArray(parsed.products) ? parsed.products : [];
             state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
             state.sheetsUrl = parsed.sheetsUrl || '';
         } else {
             state.clients = DEFAULT_CLIENTS.map(x => ({ ...x }));
-            state.products = DEFAULT_PRODUCTS.map(x => ({ ...x }));
+            state.ingredients = DEFAULT_INGREDIENTS.map(x => ({ ...x }));
+            state.recipes = DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
+            state.products = [];
             state.transactions = DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
             saveState();
         }
     } catch (e) {
         state.clients = DEFAULT_CLIENTS.map(x => ({ ...x }));
-        state.products = DEFAULT_PRODUCTS.map(x => ({ ...x }));
+        state.ingredients = DEFAULT_INGREDIENTS.map(x => ({ ...x }));
+        state.recipes = DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
         state.transactions = DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
     }
     const urlInput = document.getElementById('sheetsUrlInput');
@@ -85,7 +134,14 @@ function loadState() {
 }
 
 function getStateSnapshot() {
-    return { clients: state.clients, products: state.products, transactions: state.transactions, sheetsUrl: state.sheetsUrl };
+    return {
+        clients: state.clients,
+        ingredients: state.ingredients,
+        recipes: state.recipes,
+        products: state.recipes.map(r => ({ id: r.id, name: r.name, category: 'Receta', price: Number(r.pricePerPortion || 0) })),
+        transactions: state.transactions,
+        sheetsUrl: state.sheetsUrl
+    };
 }
 
 function saveState(options = {}) {
@@ -101,22 +157,20 @@ function saveState(options = {}) {
 
 window.applyRemotePastryState = function(remoteData) {
     if (!remoteData) return;
-    const hasClients = Array.isArray(remoteData.clients);
-    const hasProducts = Array.isArray(remoteData.products);
-    const hasTransactions = Array.isArray(remoteData.transactions);
-    if (!hasClients && !hasProducts && !hasTransactions) return;
-
-    const currentRaw = safeStorageGet();
     const nextSnapshot = {
-        clients: hasClients ? remoteData.clients : state.clients,
-        products: hasProducts ? remoteData.products : state.products,
-        transactions: hasTransactions ? remoteData.transactions : state.transactions,
+        clients: Array.isArray(remoteData.clients) ? remoteData.clients : state.clients,
+        ingredients: Array.isArray(remoteData.ingredients) ? remoteData.ingredients : state.ingredients,
+        recipes: Array.isArray(remoteData.recipes) ? remoteData.recipes : state.recipes,
+        products: Array.isArray(remoteData.products) ? remoteData.products : state.products,
+        transactions: Array.isArray(remoteData.transactions) ? remoteData.transactions : state.transactions,
         sheetsUrl: remoteData.sheetsUrl !== undefined ? remoteData.sheetsUrl : state.sheetsUrl
     };
     const nextRaw = JSON.stringify(nextSnapshot);
-    if (nextRaw === currentRaw) return;
+    if (nextRaw === safeStorageGet()) return;
 
     state.clients = nextSnapshot.clients;
+    state.ingredients = nextSnapshot.ingredients;
+    state.recipes = nextSnapshot.recipes;
     state.products = nextSnapshot.products;
     state.transactions = nextSnapshot.transactions;
     state.sheetsUrl = nextSnapshot.sheetsUrl;
@@ -132,6 +186,11 @@ function formatUSD(num) {
     return '$' + Number(num || 0).toFixed(2);
 }
 
+function formatQty(num) {
+    const n = Number(num || 0);
+    return Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, '');
+}
+
 function escapeHtml(str) {
     return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
@@ -143,6 +202,32 @@ function showToast(msg) {
     el.classList.remove('hidden');
     clearTimeout(window._toastTimer);
     window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+}
+
+function getIngredientById(id) {
+    return state.ingredients.find(i => i.id === id) || null;
+}
+
+function getIngredientUnitCost(ing) {
+    if (!ing || !Number(ing.amount)) return 0;
+    return Number(ing.price || 0) / Number(ing.amount);
+}
+
+function computeRecipeBatchCostFromSteps(steps) {
+    let total = 0;
+    (steps || []).forEach(step => {
+        (step.items || []).forEach(item => {
+            const ing = getIngredientById(item.ingredientId);
+            if (ing) {
+                total += getIngredientUnitCost(ing) * Number(item.qty || 0);
+            }
+        });
+    });
+    return total;
+}
+
+function computeRecipeBatchCost(recipe) {
+    return computeRecipeBatchCostFromSteps(recipe?.steps || []);
 }
 
 function isDesignCompleted(tx) {
@@ -196,8 +281,9 @@ window.openTab = function(tabName) {
 function renderAll() {
     renderHome();
     renderClients();
-    renderProducts();
     renderHistory();
+    renderRecipes();
+    renderIngredients();
 }
 
 function parseDateLocal(dateStr) {
@@ -238,41 +324,34 @@ function renderHome() {
         .filter(c => c.pending > 0.009)
         .sort((a, b) => b.pending - a.pending);
 
-    const inProgressDesigns = state.transactions
-        .filter(t => t.type === 'debt' && !isDesignCompleted(t));
-
-    const inProgressCountEl = document.getElementById('homeInProgressCount');
-    if (inProgressCountEl) inProgressCountEl.textContent = `${inProgressDesigns.length} tarea${inProgressDesigns.length === 1 ? '' : 's'}`;
-
-    const uncollectedBadge = document.getElementById('uncollectedBadge');
-    if (uncollectedBadge) uncollectedBadge.textContent = `${pendingClients.length} por cobrar`;
+    const inProgressDesigns = state.transactions.filter(t => t.type === 'debt' && !isDesignCompleted(t));
+    document.getElementById('homeInProgressCount').textContent = `${inProgressDesigns.length} tarea${inProgressDesigns.length === 1 ? '' : 's'}`;
+    document.getElementById('uncollectedBadge').textContent = `${pendingClients.length} por cobrar`;
 
     const inProgressContainer = document.getElementById('homeInProgressList');
-    if (inProgressContainer) {
-        if (inProgressDesigns.length === 0) {
-            inProgressContainer.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-4 text-center text-xs text-slate-400">No hay pedidos en preparación.</div>`;
-        } else {
-            const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c]));
-            inProgressContainer.innerHTML = inProgressDesigns.map((t, i) => {
-                const cObj = clientMap[t.clientId];
-                const col = cObj ? getClientColor(cObj.color) : CLIENT_COLORS[0];
-                return `
-                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border}">
-                        <div class="min-w-0 pr-3">
-                            <div class="flex items-center gap-2">
-                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30 shrink-0">#${i + 1}</span>
-                                <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Pedido')}${t.qty > 1 ? ` <span class="text-[#80ffff] font-normal">x${t.qty}</span>` : ''}</p>
-                            </div>
-                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')} · ${t.date}</p>
+    if (inProgressDesigns.length === 0) {
+        inProgressContainer.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-4 text-center text-xs text-slate-400">No hay pedidos en preparación.</div>`;
+    } else {
+        const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c]));
+        inProgressContainer.innerHTML = inProgressDesigns.map((t, i) => {
+            const cObj = clientMap[t.clientId];
+            const col = cObj ? getClientColor(cObj.color) : CLIENT_COLORS[0];
+            return `
+                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border}">
+                    <div class="min-w-0 pr-3">
+                        <div class="flex items-center gap-2">
+                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30 shrink-0">#${i + 1}</span>
+                            <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Pedido')}${t.qty > 1 ? ` <span class="text-[#80ffff] font-normal">x${t.qty}</span>` : ''}</p>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-bold text-[#80ffff]">${formatUSD(t.amount)}</span>
-                            <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entregar</button>
-                        </div>
+                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')} · ${t.date}</p>
                     </div>
-                `;
-            }).join('');
-        }
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-bold text-[#80ffff]">${formatUSD(t.amount)}</span>
+                        <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entregar</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
     }
 
     const container = document.getElementById('homePendingList');
@@ -331,26 +410,330 @@ window.renderClients = function() {
     }).join('');
 };
 
-function renderProducts() {
-    const container = document.getElementById('productsList');
-    if (state.products.length === 0) {
-        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">Agrega tortas, quesillos o dulces aquí.</div>`;
+window.renderIngredients = function() {
+    const query = (document.getElementById('ingredientSearch')?.value || '').toLowerCase();
+    const list = state.ingredients.filter(i => i.name.toLowerCase().includes(query));
+    const container = document.getElementById('ingredientsList');
+    if (!container) return;
+
+    if (list.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">Agrega tus materias primas aquí.</div>`;
         return;
     }
-    container.innerHTML = state.products.map(p => `
-        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60">
-            <div class="min-w-0 pr-2">
-                <p class="text-sm font-semibold text-white truncate">${escapeHtml(p.name)}</p>
-                <p class="text-[11px] text-slate-400">${escapeHtml(p.category || 'Panadería')}</p>
+
+    container.innerHTML = list.map(ing => {
+        const unitCost = getIngredientUnitCost(ing);
+        return `
+            <div class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60">
+                <div class="min-w-0 pr-2">
+                    <p class="text-sm font-semibold text-white truncate">${escapeHtml(ing.name)}</p>
+                    <p class="text-[11px] text-slate-400">${formatQty(ing.amount)}${escapeHtml(ing.unit)} · <span class="text-[#80ffff]">${formatUSD(unitCost)}/${escapeHtml(ing.unit)}</span></p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-sm font-bold text-[#e8d58f] mr-1">${formatUSD(ing.price)}</span>
+                    <button type="button" onclick="openIngredientModal('${ing.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#05191f] text-[#80ffff] text-xs font-semibold">Editar</button>
+                    <button type="button" onclick="askDeleteIngredient('${ing.id}')" class="w-8 h-8 rounded-lg bg-rose-500/15 text-rose-300 text-xs font-bold">×</button>
+                </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-bold text-[#80ffff] mr-1">${formatUSD(p.price)}</span>
-                <button type="button" onclick="openProductModal('${p.id}')" class="p-2 rounded-lg bg-[#05191f] text-[#80ffff]">✎</button>
-                <button type="button" onclick="deleteProduct('${p.id}')" class="p-2 rounded-lg bg-rose-500/10 text-rose-400">🗑</button>
+        `;
+    }).join('');
+};
+
+window.renderRecipes = function() {
+    const container = document.getElementById('recipesList');
+    if (!container) return;
+
+    if (state.recipes.length === 0) {
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">No hay recetas creadas. Pulsa "+ Agregar".</div>`;
+        return;
+    }
+
+    container.innerHTML = state.recipes.map(r => {
+        const batchCost = computeRecipeBatchCost(r);
+        const flatSummary = [];
+        (r.steps || []).forEach(step => {
+            (step.items || []).forEach(item => {
+                const ing = getIngredientById(item.ingredientId);
+                if (ing) {
+                    flatSummary.push(`${escapeHtml(ing.name)} ${formatQty(item.qty)}${escapeHtml(ing.unit)}`);
+                }
+            });
+        });
+
+        const stepsCount = (r.steps || []).length;
+        return `
+            <div class="rounded-2xl bg-[#0b2730] border border-[#e8d58f]/25 p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <h3 class="text-sm font-bold text-white leading-snug">${escapeHtml(r.name)}</h3>
+                        <p class="text-[11px] mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span class="font-bold text-white">${r.portions} ${r.portions === 1 ? 'porción' : 'porciones'}</span>
+                            <span class="font-bold text-[#e8d58f]">${formatUSD(r.pricePerPortion)}/porc.</span>
+                            <span class="text-slate-400">Costo tanda: ${formatUSD(batchCost)}</span>
+                        </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="openBatchCalcModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#163844] text-[#80ffff] border border-[#80ffff]/25 text-[11px] font-semibold">Calcular tanda</button>
+                        <button type="button" onclick="openRecipeModal('${r.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#1e293b] text-slate-200 border border-slate-600/40 text-[11px] font-semibold">Editar</button>
+                        <button type="button" onclick="askDeleteRecipe('${r.id}')" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/25 text-xs font-bold">×</button>
+                    </div>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    ${flatSummary.length ? flatSummary.join(' · ') : 'Sin insumos asignados todavía.'}
+                </p>
+                ${stepsCount > 0 ? `<div class="flex flex-wrap gap-1.5 pt-0.5">${(r.steps || []).map(st => `<span class="text-[10px] px-2 py-0.5 rounded-full bg-[#05191f] text-[#b18afc] border border-[#b18afc]/25">${escapeHtml(st.name || 'Paso')} (${(st.items || []).length})</span>`).join('')}</div>` : ''}
             </div>
+        `;
+    }).join('');
+};
+
+window.openIngredientModal = function(id) {
+    const ing = id ? getIngredientById(id) : null;
+    document.getElementById('ingredientModalTitle').textContent = ing ? 'Editar Insumo' : 'Nuevo Insumo';
+    document.getElementById('ingredientIdInput').value = ing ? ing.id : '';
+    document.getElementById('ingredientNameInput').value = ing ? ing.name : '';
+    document.getElementById('ingredientAmountInput').value = ing ? ing.amount : 1000;
+    document.getElementById('ingredientUnitInput').value = ing ? (ing.unit || 'g') : 'g';
+    document.getElementById('ingredientPriceInput').value = ing ? ing.price : '';
+    document.getElementById('ingredientModal').classList.remove('hidden');
+};
+
+window.saveIngredient = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('ingredientIdInput').value;
+    const name = document.getElementById('ingredientNameInput').value.trim();
+    const amount = Math.max(0.01, Number(document.getElementById('ingredientAmountInput').value || 1));
+    const unit = document.getElementById('ingredientUnitInput').value || 'g';
+    const price = Math.max(0, Number(document.getElementById('ingredientPriceInput').value || 0));
+    if (!name) return;
+
+    if (id) {
+        const idx = state.ingredients.findIndex(x => x.id === id);
+        if (idx >= 0) state.ingredients[idx] = { id, name, amount, unit, price };
+    } else {
+        state.ingredients.push({ id: 'ing_' + Date.now(), name, amount, unit, price });
+    }
+    saveState();
+    closeModal('ingredientModal');
+    renderAll();
+    showToast('Insumo guardado');
+};
+
+window.askDeleteIngredient = function(id) {
+    const ing = getIngredientById(id);
+    if (!ing) return;
+    pendingDelete = { type: 'ingredient', id };
+    document.getElementById('confirmDeleteTitle').textContent = 'Eliminar insumo';
+    document.getElementById('confirmDeleteMessage').textContent = `¿Eliminar "${ing.name}" del inventario? Se quitará el cálculo de costo en las recetas que lo usen.`;
+    document.getElementById('confirmDeleteModal').classList.remove('hidden');
+};
+
+window.openRecipeModal = function(id) {
+    const r = id ? state.recipes.find(x => x.id === id) : null;
+    document.getElementById('recipeModalTitle').textContent = r ? 'Editar Receta' : 'Nueva Receta';
+    document.getElementById('recipeIdInput').value = r ? r.id : '';
+    document.getElementById('recipeNameInput').value = r ? r.name : '';
+    document.getElementById('recipePortionsInput').value = r ? r.portions : 1;
+    document.getElementById('recipePriceInput').value = r ? r.pricePerPortion : '';
+
+    if (r && Array.isArray(r.steps) && r.steps.length) {
+        draftRecipeSteps = JSON.parse(JSON.stringify(r.steps));
+    } else {
+        draftRecipeSteps = [
+            {
+                id: 'st_' + Date.now(),
+                name: 'Preparación principal',
+                items: state.ingredients.length ? [{ ingredientId: state.ingredients[0].id, qty: 100 }] : []
+            }
+        ];
+    }
+    renderRecipeStepsEditor();
+    updateRecipeModalLiveCost();
+    document.getElementById('recipeModal').classList.remove('hidden');
+};
+
+window.addRecipeStepToDraft = function() {
+    draftRecipeSteps.push({
+        id: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        name: `Paso ${draftRecipeSteps.length + 1}`,
+        items: state.ingredients.length ? [{ ingredientId: state.ingredients[0].id, qty: 50 }] : []
+    });
+    renderRecipeStepsEditor();
+    updateRecipeModalLiveCost();
+};
+
+window.removeRecipeStepFromDraft = function(stepIdx) {
+    draftRecipeSteps.splice(stepIdx, 1);
+    renderRecipeStepsEditor();
+    updateRecipeModalLiveCost();
+};
+
+window.updateDraftStepName = function(stepIdx, val) {
+    if (draftRecipeSteps[stepIdx]) draftRecipeSteps[stepIdx].name = val;
+};
+
+window.addIngredientToDraftStep = function(stepIdx) {
+    if (!state.ingredients.length) {
+        showToast('Agrega insumos primero en la pestaña Insumos');
+        return;
+    }
+    draftRecipeSteps[stepIdx].items.push({ ingredientId: state.ingredients[0].id, qty: 50 });
+    renderRecipeStepsEditor();
+    updateRecipeModalLiveCost();
+};
+
+window.removeIngredientFromDraftStep = function(stepIdx, itemIdx) {
+    draftRecipeSteps[stepIdx].items.splice(itemIdx, 1);
+    renderRecipeStepsEditor();
+    updateRecipeModalLiveCost();
+};
+
+window.updateDraftStepItem = function(stepIdx, itemIdx, field, val) {
+    const item = draftRecipeSteps[stepIdx]?.items[itemIdx];
+    if (!item) return;
+    if (field === 'ingredientId') {
+        item.ingredientId = val;
+        renderRecipeStepsEditor();
+    } else if (field === 'qty') {
+        item.qty = Math.max(0, Number(val || 0));
+    }
+    updateRecipeModalLiveCost();
+};
+
+function renderRecipeStepsEditor() {
+    const container = document.getElementById('recipeStepsEditor');
+    if (!container) return;
+
+    if (!draftRecipeSteps.length) {
+        container.innerHTML = `<div class="rounded-xl bg-[#05191f] border border-slate-800 p-4 text-center text-xs text-slate-400">Añade al menos un paso (ej. Masa, Relleno, Decoración).</div>`;
+        return;
+    }
+
+    container.innerHTML = draftRecipeSteps.map((step, sIdx) => `
+        <div class="rounded-xl bg-[#05191f] border border-[#b18afc]/25 p-3 space-y-2.5">
+            <div class="flex items-center gap-2">
+                <input type="text" value="${escapeHtml(step.name)}" oninput="updateDraftStepName(${sIdx}, this.value)" placeholder="Nombre del paso (ej. Decoración)" class="flex-1 rounded-lg bg-[#0b2730] border border-slate-700 px-2.5 py-1.5 text-xs font-bold text-[#e8d58f] focus:outline-none focus:border-[#80ffff]">
+                <button type="button" onclick="removeRecipeStepFromDraft(${sIdx})" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-[11px] font-bold">Quitar</button>
+            </div>
+            <div class="space-y-2">
+                ${(step.items || []).map((item, iIdx) => {
+                    const selectedIng = getIngredientById(item.ingredientId);
+                    const unit = selectedIng ? selectedIng.unit : '';
+                    return `
+                        <div class="grid grid-cols-12 gap-1.5 items-center">
+                            <select onchange="updateDraftStepItem(${sIdx}, ${iIdx}, 'ingredientId', this.value)" class="col-span-6 rounded-lg bg-[#0b2730] border border-slate-700 px-2 py-1.5 text-[11px] text-white">
+                                ${state.ingredients.map(ing => `<option value="${ing.id}" ${ing.id === item.ingredientId ? 'selected' : ''}>${escapeHtml(ing.name)}</option>`).join('')}
+                            </select>
+                            <input type="number" step="any" min="0" value="${item.qty}" oninput="updateDraftStepItem(${sIdx}, ${iIdx}, 'qty', this.value)" class="col-span-3 rounded-lg bg-[#0b2730] border border-slate-700 px-2 py-1.5 text-[11px] text-[#80ffff] font-bold text-right">
+                            <span class="col-span-2 text-[10px] text-slate-400 pl-0.5 truncate">${escapeHtml(unit)}</span>
+                            <button type="button" onclick="removeIngredientFromDraftStep(${sIdx}, ${iIdx})" class="col-span-1 text-center text-rose-400 font-bold text-sm">×</button>
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+            <button type="button" onclick="addIngredientToDraftStep(${sIdx})" class="w-full py-1.5 rounded-lg border border-dashed border-[#80ffff]/35 text-[11px] font-semibold text-[#80ffff] hover:bg-[#80ffff]/5">+ Agregar insumo a este paso</button>
         </div>
     `).join('');
 }
+
+window.updateRecipeModalLiveCost = function() {
+    const batchCost = computeRecipeBatchCostFromSteps(draftRecipeSteps);
+    const portions = Math.max(1, Number(document.getElementById('recipePortionsInput')?.value || 1));
+    document.getElementById('recipeLiveBatchCost').textContent = formatUSD(batchCost);
+    document.getElementById('recipeLiveUnitCost').textContent = formatUSD(batchCost / portions);
+};
+
+window.saveRecipe = function(e) {
+    e.preventDefault();
+    const id = document.getElementById('recipeIdInput').value;
+    const name = document.getElementById('recipeNameInput').value.trim();
+    const portions = Math.max(1, Number(document.getElementById('recipePortionsInput').value || 1));
+    const pricePerPortion = Math.max(0, Number(document.getElementById('recipePriceInput').value || 0));
+    if (!name) return;
+
+    const cleanSteps = draftRecipeSteps.map(st => ({
+        id: st.id || ('st_' + Date.now()),
+        name: (st.name || 'Paso').trim(),
+        items: (st.items || []).filter(it => it.ingredientId && Number(it.qty) > 0)
+    }));
+
+    if (id) {
+        const idx = state.recipes.findIndex(x => x.id === id);
+        if (idx >= 0) state.recipes[idx] = { id, name, portions, pricePerPortion, steps: cleanSteps };
+    } else {
+        state.recipes.push({ id: 'r_' + Date.now(), name, portions, pricePerPortion, steps: cleanSteps });
+    }
+    saveState();
+    closeModal('recipeModal');
+    renderAll();
+    showToast('Receta guardada');
+};
+
+window.askDeleteRecipe = function(id) {
+    const r = state.recipes.find(x => x.id === id);
+    if (!r) return;
+    pendingDelete = { type: 'recipe', id };
+    document.getElementById('confirmDeleteTitle').textContent = 'Eliminar receta';
+    document.getElementById('confirmDeleteMessage').textContent = `¿Eliminar la receta "${r.name}"?`;
+    document.getElementById('confirmDeleteModal').classList.remove('hidden');
+};
+
+window.openBatchCalcModal = function(recipeId) {
+    const r = state.recipes.find(x => x.id === recipeId);
+    if (!r) return;
+    activeBatchRecipeId = recipeId;
+    document.getElementById('batchCalcTitle').textContent = r.name;
+    document.getElementById('batchCalcSubtitle').textContent = `Receta base: ${r.portions} ${r.portions === 1 ? 'porción' : 'porciones'}`;
+    document.getElementById('batchCalcPortions').value = r.portions;
+    renderBatchCalcResults();
+    document.getElementById('batchCalcModal').classList.remove('hidden');
+};
+
+window.renderBatchCalcResults = function() {
+    const r = state.recipes.find(x => x.id === activeBatchRecipeId);
+    if (!r) return;
+    const targetPortions = Math.max(1, Number(document.getElementById('batchCalcPortions').value || r.portions));
+    const factor = targetPortions / Math.max(1, Number(r.portions || 1));
+
+    let totalCost = 0;
+    const bodyHtml = (r.steps || []).map(step => {
+        const itemsHtml = (step.items || []).map(item => {
+            const ing = getIngredientById(item.ingredientId);
+            if (!ing) return '';
+            const scaledQty = Number(item.qty || 0) * factor;
+            const cost = getIngredientUnitCost(ing) * scaledQty;
+            totalCost += cost;
+            return `
+                <div class="flex items-center justify-between text-xs py-1 border-b border-slate-800/70 last:border-0">
+                    <span class="text-slate-200">${escapeHtml(ing.name)}</span>
+                    <div class="text-right">
+                        <span class="font-bold text-[#80ffff]">${formatQty(scaledQty)}${escapeHtml(ing.unit)}</span>
+                        <span class="text-[10px] text-slate-400 ml-1.5">${formatUSD(cost)}</span>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        return `
+            <div class="rounded-xl bg-[#05191f] border border-slate-800 p-3 space-y-1.5">
+                <h4 class="text-xs font-bold text-[#e8d58f] uppercase tracking-wider">${escapeHtml(step.name)}</h4>
+                ${itemsHtml || '<p class="text-[11px] text-slate-500">Sin insumos</p>'}
+            </div>
+        `;
+    }).join('');
+
+    const totalSale = targetPortions * Number(r.pricePerPortion || 0);
+    document.getElementById('batchCalcSummary').innerHTML = `
+        <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
+            <p class="text-[10px] text-slate-400">Costo insumos</p>
+            <p class="text-sm font-bold text-[#e8d58f]">${formatUSD(totalCost)}</p>
+        </div>
+        <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
+            <p class="text-[10px] text-slate-400">Venta estimada</p>
+            <p class="text-sm font-bold text-emerald-300">${formatUSD(totalSale)}</p>
+        </div>
+    `;
+    document.getElementById('batchCalcBody').innerHTML = bodyHtml;
+};
 
 window.setHistoryFilter = function(filter) {
     state.historyFilter = filter;
@@ -563,8 +946,12 @@ function confirmDeleteAction() {
         state.clients = state.clients.filter(c => c.id !== id);
         state.transactions = state.transactions.filter(t => t.clientId !== id);
         closeModal('clientDetailModal');
-    } else {
+    } else if (type === 'transaction') {
         state.transactions = state.transactions.filter(x => x.id !== id);
+    } else if (type === 'ingredient') {
+        state.ingredients = state.ingredients.filter(x => x.id !== id);
+    } else if (type === 'recipe') {
+        state.recipes = state.recipes.filter(x => x.id !== id);
     }
     saveState();
     closeModal('confirmDeleteModal');
@@ -574,12 +961,12 @@ function confirmDeleteAction() {
 
 window.openDebtModal = function(preselectedClientId) {
     if (!state.clients.length) { openClientModal(); return; }
-    if (!state.products.length) { openTab('products'); return; }
+    if (!state.recipes.length) { openTab('recipes'); showToast('Crea primero una receta'); return; }
     const cSelect = document.getElementById('debtClientSelect');
     cSelect.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
     if (preselectedClientId) cSelect.value = preselectedClientId;
     const pSelect = document.getElementById('debtProductSelect');
-    pSelect.innerHTML = state.products.map(p => `<option value="${p.id}" data-price="${p.price}">${escapeHtml(p.name)} (${formatUSD(p.price)})</option>`).join('');
+    pSelect.innerHTML = state.recipes.map(r => `<option value="${r.id}" data-price="${r.pricePerPortion}">${escapeHtml(r.name)} (${formatUSD(r.pricePerPortion)}/porc.)</option>`).join('');
     document.getElementById('debtQty').value = 1;
     document.getElementById('debtStatus').value = 'in_progress';
     document.getElementById('debtNote').value = '';
@@ -597,12 +984,12 @@ window.updateDebtPrice = function() {
 window.saveDebt = function(e) {
     e.preventDefault();
     const clientId = document.getElementById('debtClientSelect').value;
-    const product = state.products.find(p => p.id === document.getElementById('debtProductSelect').value);
+    const recipe = state.recipes.find(r => r.id === document.getElementById('debtProductSelect').value);
     const qty = Math.max(1, Number(document.getElementById('debtQty').value || 1));
     const total = Math.max(0, Number(document.getElementById('debtTotal').value || 0));
     const status = document.getElementById('debtStatus').value;
     const note = document.getElementById('debtNote').value.trim();
-    state.transactions.push({ id: 't_' + Date.now(), date: new Date().toISOString().split('T')[0], clientId, type: 'debt', status, title: product ? product.name : 'Pedido', qty, amount: total, note });
+    state.transactions.push({ id: 't_' + Date.now(), date: new Date().toISOString().split('T')[0], clientId, type: 'debt', status, title: recipe ? recipe.name : 'Pedido', qty, amount: total, note });
     saveState();
     closeModal('debtModal');
     renderAll();
@@ -629,45 +1016,9 @@ window.savePayment = function(e) {
     showToast('Abono registrado');
 };
 
-window.openProductModal = function(id) {
-    const p = id ? state.products.find(x => x.id === id) : null;
-    document.getElementById('productModalTitle').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
-    document.getElementById('productIdInput').value = p ? p.id : '';
-    document.getElementById('productNameInput').value = p ? p.name : '';
-    document.getElementById('productCategoryInput').value = p ? p.category : '';
-    document.getElementById('productPriceInput').value = p ? p.price : '';
-    document.getElementById('productModal').classList.remove('hidden');
-};
-
-window.saveProduct = function(e) {
-    e.preventDefault();
-    const id = document.getElementById('productIdInput').value;
-    const name = document.getElementById('productNameInput').value.trim();
-    const category = document.getElementById('productCategoryInput').value.trim() || 'Panadería';
-    const price = Math.max(0, Number(document.getElementById('productPriceInput').value || 0));
-    if (!name) return;
-    if (id) {
-        const idx = state.products.findIndex(x => x.id === id);
-        if (idx >= 0) state.products[idx] = { id, name, category, price };
-    } else {
-        state.products.push({ id: 'p_' + Date.now(), name, category, price });
-    }
-    saveState();
-    closeModal('productModal');
-    renderProducts();
-    showToast('Producto guardado');
-};
-
-window.deleteProduct = function(id) {
-    state.products = state.products.filter(x => x.id !== id);
-    saveState();
-    renderProducts();
-    showToast('Producto eliminado');
-};
-
 window.exportToCSV = function() {
     const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c.name]));
-    let csv = 'Fecha,Cliente,Tipo,Producto,Cantidad,Monto USD,Nota\n';
+    let csv = 'Fecha,Cliente,Tipo,Receta,Cantidad,Monto USD,Nota\n';
     state.transactions.forEach(t => {
         csv += [t.date, `"${(clientMap[t.clientId] || '').replace(/"/g, '""')}"`, t.type === 'debt' ? 'Pedido' : 'Abono', `"${(t.title || '').replace(/"/g, '""')}"`, t.qty || 1, Number(t.amount || 0).toFixed(2), `"${(t.note || '').replace(/"/g, '""')}"`].join(',') + '\n';
     });
@@ -707,7 +1058,8 @@ window.syncWithGoogleSheets = async function() {
                 app: 'pastry_app',
                 namespace: 'reposteria',
                 clients: state.clients,
-                products: state.products,
+                ingredients: state.ingredients,
+                recipes: state.recipes,
                 transactions: state.transactions.map(t => ({
                     date: t.date,
                     clientName: clientMap[t.clientId] || 'Desconocido',
@@ -724,6 +1076,30 @@ window.syncWithGoogleSheets = async function() {
     } catch (err) {
         statusEl.textContent = 'Error al conectar.';
         statusEl.className = 'text-[11px] text-rose-400 text-center';
+    }
+};
+
+window.openAuthModal = function() {
+    if (window.PastryFirebase && window.PastryFirebase.getUser && window.PastryFirebase.getUser()) {
+        openTab('ingredients');
+        return;
+    }
+    const modal = document.getElementById('loginModal');
+    if (modal) modal.classList.remove('hidden');
+};
+
+window.handleGoogleLogin = function() {
+    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithGoogle === 'function') {
+        window.PastryFirebase.loginWithGoogle();
+    }
+};
+
+window.handleEmailLogin = function(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmailInput').value.trim();
+    const pass = document.getElementById('loginPasswordInput').value;
+    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithEmail === 'function') {
+        window.PastryFirebase.loginWithEmail(email, pass);
     }
 };
 
@@ -751,35 +1127,3 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(function() {});
     });
 }
-
-window.getPastryStateSnapshot = function() {
-    return {
-        namespace: 'reposteria',
-        storageKey: STORAGE_KEY,
-        ...getStateSnapshot()
-    };
-};
-
-window.openAuthModal = function() {
-    if (window.PastryFirebase && window.PastryFirebase.getUser && window.PastryFirebase.getUser()) {
-        openTab('products');
-        return;
-    }
-    const modal = document.getElementById('loginModal');
-    if (modal) modal.classList.remove('hidden');
-};
-
-window.handleGoogleLogin = function() {
-    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithGoogle === 'function') {
-        window.PastryFirebase.loginWithGoogle();
-    }
-};
-
-window.handleEmailLogin = function(e) {
-    e.preventDefault();
-    const email = document.getElementById('loginEmailInput').value.trim();
-    const pass = document.getElementById('loginPasswordInput').value;
-    if (window.PastryFirebase && typeof window.PastryFirebase.loginWithEmail === 'function') {
-        window.PastryFirebase.loginWithEmail(email, pass);
-    }
-};
