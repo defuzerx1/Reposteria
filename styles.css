@@ -1,34 +1,79 @@
 body {
-    background-color: #0f172a;
-    color: #f1f5f9;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: none;
 }
+
+.pb-safe {
+    padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+}
+
+.nav-safe {
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
 .no-scrollbar::-webkit-scrollbar {
     display: none;
 }
+
 .no-scrollbar {
     -ms-overflow-style: none;
     scrollbar-width: none;
 }
-.pb-safe {
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
-}
-.nav-safe {
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
+
 .fade-in {
-    animation: fadeIn 0.16s ease-out;
+    animation: fadeIn 0.2s ease-out;
 }
+
 @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(6px); }
+    from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
 .slide-up {
-    animation: slideUp 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    animation: slideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
+
 @keyframes slideUp {
-    from { transform: translateY(24px); opacity: 0.7; }
+    from { transform: translateY(20px); opacity: 0; }
     to { transform: translateY(0); opacity: 1; }
+}
+
+/* Historial general y resumen de movimientos por cliente */
+.tx-desc {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #f8fafc;
+}
+
+.tx-desc--title-white {
+    color: #ffffff;
+}
+
+.tx-desc--debt {
+    color: #38bdf8;
+}
+
+.tx-desc--payment {
+    color: #34d399;
+}
+
+.tx-qty-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 0.25rem;
+    padding: 0.05rem 0.38rem;
+    border-radius: 0.375rem;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #38bdf8;
+    background-color: rgba(56, 189, 248, 0.14);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+}
+
+.tx-client-highlight {
+    color: #91FFD7;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.25;
 }

@@ -91,13 +91,40 @@ function loadState() {
     if (urlInput) urlInput.value = state.sheetsUrl;
 }
 
-function saveState() {
-    safeStorageSet(JSON.stringify({
+let _firebaseSyncTimer = null;
+
+function getStateSnapshot() {
+    return {
         clients: state.clients,
         products: state.products,
         transactions: state.transactions,
         sheetsUrl: state.sheetsUrl
-    }));
+    };
+}
+
+window.getAppStateSnapshot = getStateSnapshot;
+
+window.applyRemoteState = function(remoteData) {
+    if (!remoteData || typeof remoteData !== 'object') return;
+    if (Array.isArray(remoteData.clients)) state.clients = remoteData.clients;
+    if (Array.isArray(remoteData.products)) state.products = remoteData.products;
+    if (Array.isArray(remoteData.transactions)) state.transactions = remoteData.transactions;
+    safeStorageSet(JSON.stringify(getStateSnapshot()));
+    renderAll();
+};
+
+function scheduleFirebaseSync() {
+    clearTimeout(_firebaseSyncTimer);
+    _firebaseSyncTimer = setTimeout(() => {
+        if (typeof window.syncWithFirebase === 'function') {
+            window.syncWithFirebase();
+        }
+    }, 600);
+}
+
+function saveState() {
+    safeStorageSet(JSON.stringify(getStateSnapshot()));
+    scheduleFirebaseSync();
 }
 
 function formatUSD(num) {
@@ -508,17 +535,18 @@ window.renderHistory = function() {
         const amountClass = !isDebt
             ? 'text-emerald-400'
             : (completed ? 'text-cyan-400' : 'text-amber-300/80');
+        const qtyBadge = isDebt && t.qty > 1 ? ` <span class="tx-qty-badge">x${t.qty}</span>` : '';
         return `
             <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800 border border-slate-700/60">
                 <div class="min-w-0 pr-2">
                     <div class="flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full ${isDebt ? (completed ? 'bg-cyan-400' : 'bg-amber-400') : 'bg-emerald-400'} shrink-0"></span>
-                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${isDebt && t.qty ? ` <span class="text-slate-400 font-normal">x${t.qty}</span>` : ''}</p>
+                        <p class="tx-desc ${isDebt ? 'tx-desc--title-white' : 'tx-desc--payment'} truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyBadge}</p>
                         ${statusBtn}
                     </div>
                     <div class="flex items-center gap-1.5 mt-0.5">
                         <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${badgeClass} truncate max-w-[125px] shrink-0">${escapeHtml(cName)}</span>
-                        ${isDebt && t.note ? `<span class="text-[10px] text-slate-400 truncate">${escapeHtml(t.note)}</span>` : ''}
+                        ${isDebt && t.note ? `<span class="tx-client-highlight truncate">${escapeHtml(t.note)}</span>` : ''}
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
@@ -565,18 +593,19 @@ window.openClientDetail = function(clientId) {
         txContainer.innerHTML = txList.map(t => {
             const isDebt = t.type === 'debt';
             const completed = isDesignCompleted(t);
-            const qtyLabel = isDebt && t.qty ? ` <span class="text-cyan-400 font-bold">x${t.qty}</span>` : '';
+            const qtyLabel = isDebt && t.qty > 1 ? ` <span class="tx-qty-badge">x${t.qty}</span>` : '';
             const statusBadge = isDebt
                 ? `<button type="button" onclick="toggleDesignStatus('${t.id}')" class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${completed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">${completed ? 'Finalizado' : 'En proceso'}</button>`
                 : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-400">Pago Móvil</span>`;
+            const noteHtml = isDebt && t.note ? ` · <span class="tx-client-highlight">${escapeHtml(t.note)}</span>` : '';
             return `
                 <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/50">
                     <div class="min-w-0 pr-2">
                         <div class="flex items-center flex-wrap gap-1">
-                            <p class="text-xs font-semibold text-white truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyLabel}</p>
+                            <p class="tx-desc ${isDebt ? 'tx-desc--title-white' : 'tx-desc--payment'} truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyLabel}</p>
                             ${statusBadge}
                         </div>
-                        <p class="text-[10px] text-slate-400">${t.date}${isDebt && t.note ? ' · ' + escapeHtml(t.note) : ''}</p>
+                        <p class="text-[10px] text-slate-400">${t.date}${noteHtml}</p>
                     </div>
                     <span class="text-xs font-bold ${isDebt ? (completed ? 'text-cyan-400' : 'text-amber-300/80') : 'text-emerald-400'} shrink-0">${isDebt ? '+' : '-'}${formatUSD(t.amount)}</span>
                 </div>
