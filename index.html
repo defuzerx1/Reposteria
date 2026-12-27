@@ -32,7 +32,7 @@
             </div>
             <div class="flex items-center gap-2">
                 <button id="authHeaderBtn" type="button" onclick="openAuthModal()" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-[#b18afc] text-[#05191f] hover:opacity-90 transition">
-                    Login
+                    Iniciar sesión
                 </button>
                 <button type="button" onclick="openTab('recipes')" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#0b2730] text-[#b18afc] border border-[#b18afc]/30 hover:bg-[#113642] transition">
                     Recetas
@@ -99,59 +99,32 @@
             </div>
         </section>
 
-        <!-- TAB 2: CLIENTES -->
+        <!-- TAB 2: PEDIDOS POR PORCIONES -->
+        <section id="tab-orders" class="tab-view hidden space-y-3 fade-in">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-white">Pedidos por porciones</h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="ordersDateFilterBadge" onclick="clearCalendarDateFilter()" class="hidden px-2.5 py-1 rounded-full text-[11px] bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/30"></button>
+                    <button type="button" onclick="openShoppingListModal()" class="px-2.5 py-1.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/35 text-xs font-bold">Compras</button>
+                    <button type="button" onclick="openOrderModal()" class="px-3 py-1.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Pedido</button>
+                </div>
+            </div>
+            <select id="ordersStatusFilter" onchange="renderOrdersTab()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
+                <option value="all">Todos los estados</option>
+                <option value="por_realizar">Por realizar</option>
+                <option value="realizado">Realizado</option>
+                <option value="entregado">Entregado</option>
+            </select>
+            <div id="ordersList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- TAB 3: CLIENTES -->
         <section id="tab-clients" class="tab-view hidden space-y-4 fade-in">
             <div class="flex items-center gap-2">
                 <input id="clientSearch" type="text" oninput="renderClients()" placeholder="Buscar cliente o teléfono..." class="flex-1 rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
                 <button type="button" onclick="openClientModal()" class="px-3.5 py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm shrink-0">+ Cliente</button>
             </div>
             <div id="clientsList" class="space-y-2"></div>
-        </section>
-
-        <!-- TAB 3: HISTORIAL -->
-        <section id="tab-history" class="tab-view hidden space-y-4 fade-in">
-            <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3.5 space-y-3">
-                <div class="flex items-center justify-between">
-                    <button type="button" onclick="changeHistoryWeek(-1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">← Ant.</button>
-                    <div class="text-center">
-                        <p id="historyWeekLabel" class="text-xs font-bold text-white">Semana actual</p>
-                        <p id="historyWeekRange" class="text-[10px] text-slate-400"></p>
-                    </div>
-                    <button id="nextWeekBtn" type="button" onclick="changeHistoryWeek(1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">Sig. →</button>
-                </div>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
-                        <p class="text-[10px] text-slate-400">Saldo previo</p>
-                        <p id="weekCarryAmount" class="text-sm font-bold text-slate-300">$0.00</p>
-                        <p id="weekCarryLabel" class="text-[9px] text-slate-500">Al día</p>
-                    </div>
-                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
-                        <p class="text-[10px] text-slate-400">Pedidos sem.</p>
-                        <p id="weekBilled" class="text-sm font-bold text-[#80ffff]">$0.00</p>
-                        <p id="weekCompletedCount" class="text-[9px] text-slate-500">0 pedidos</p>
-                    </div>
-                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
-                        <p class="text-[10px] text-slate-400">Abonos sem.</p>
-                        <p id="weekPaid" class="text-sm font-bold text-emerald-300">$0.00</p>
-                        <p id="weekPaidLabel" class="text-[9px] text-slate-500">Cobrado</p>
-                    </div>
-                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
-                        <p class="text-[10px] text-slate-400">Cierre</p>
-                        <p id="weekFinalAmount" class="text-sm font-bold text-[#b18afc]">$0.00</p>
-                        <p id="weekFinalLabel" class="text-[9px] text-slate-500">Al día</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                <button id="filter-all" type="button" onclick="setHistoryFilter('all')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#80ffff] text-[#05191f] whitespace-nowrap transition">Todos</button>
-                <button id="filter-debt" type="button" onclick="setHistoryFilter('debt')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Pedidos</button>
-                <button id="filter-payment" type="button" onclick="setHistoryFilter('payment')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Abonos</button>
-            </div>
-
-            <input id="historySearch" type="text" oninput="renderHistory()" placeholder="Buscar por cliente, receta o nota..." class="w-full rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
-
-            <div id="historyList" class="space-y-2"></div>
         </section>
 
         <!-- TAB 4: RECETAS -->
@@ -194,46 +167,72 @@
 
             <div id="ingredientsList" class="space-y-2"></div>
 
-            <!-- Sincronización Firebase y Respaldo Local (sin Google Sheets) -->
+            <!-- Sesión Firebase (correo/contraseña) y respaldo CSV -->
             <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-4 space-y-3 mt-4">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-[#b18afc]">Sincronización Firebase y Respaldo</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#b18afc]">Cuenta y Respaldo</h3>
                 <p id="authUserEmail" class="text-[11px] text-amber-300 text-center">No has iniciado sesión (solo guardado local)</p>
-                <p id="firebaseSyncStatus" class="text-[11px] text-slate-400 text-center">Configura Firebase para sincronizar en la nube</p>
+                <p id="firebaseSyncStatus" class="text-[11px] text-slate-400 text-center">Sincronización Firebase en espera</p>
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="authPanelBtn" type="button" onclick="openAuthModal()" class="py-2 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">Iniciar sesión</button>
-                    <button type="button" onclick="openFirebaseConfigModal()" class="py-2 rounded-xl bg-[#05191f] text-[#80ffff] border border-[#80ffff]/35 text-xs font-bold">Configurar Firebase</button>
-                </div>
-
-                <div class="h-px bg-slate-800 my-1"></div>
-
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="forceFirebaseSync()" class="py-2.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/40 text-xs font-bold">Forzar nube</button>
+                    <button id="authPanelBtn" type="button" onclick="openAuthModal()" class="py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">Iniciar sesión</button>
                     <button type="button" onclick="exportToCSV()" class="py-2.5 rounded-xl bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/35 text-xs font-bold">Exportar CSV</button>
                 </div>
-                <p id="syncStatus" class="hidden text-[11px] text-center"></p>
+                <button type="button" onclick="forceFirebaseSync()" class="w-full py-2 rounded-xl bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-xs font-bold">Sincronizar ahora</button>
             </div>
         </section>
 
-        <!-- TAB 6: PEDIDOS POR PORCIONES -->
-        <section id="tab-orders" class="tab-view hidden space-y-3 fade-in">
-            <div class="flex items-center justify-between gap-2">
-                <h2 class="text-base font-bold text-white">Pedidos por porciones</h2>
-                <div class="flex items-center gap-2">
-                    <button type="button" id="ordersDateFilterBadge" onclick="clearCalendarDateFilter()" class="hidden px-2.5 py-1 rounded-full text-[11px] bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/30"></button>
-                    <button type="button" onclick="openShoppingListModal()" class="px-2.5 py-1.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/35 text-xs font-bold">Compras</button>
-                    <button type="button" onclick="openOrderModal()" class="px-3 py-1.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Pedido</button>
+        <!-- TAB 6: HISTORIAL (penúltima) -->
+        <section id="tab-history" class="tab-view hidden space-y-4 fade-in">
+            <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="changeHistoryWeek(-1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">← Ant.</button>
+                    <div class="text-center">
+                        <p id="historyWeekLabel" class="text-xs font-bold text-white">Semana actual</p>
+                        <p id="historyWeekRange" class="text-[10px] text-slate-400"></p>
+                    </div>
+                    <button id="nextWeekBtn" type="button" onclick="changeHistoryWeek(1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">Sig. →</button>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Saldo previo</p>
+                        <p id="weekCarryAmount" class="text-sm font-bold text-slate-300">$0.00</p>
+                        <p id="weekCarryLabel" class="text-[9px] text-slate-500">Al día</p>
+                    </div>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Pedidos sem.</p>
+                        <p id="weekBilled" class="text-sm font-bold text-[#80ffff]">$0.00</p>
+                        <p id="weekCompletedCount" class="text-[9px] text-slate-500">0 pedidos</p>
+                    </div>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Abonos sem.</p>
+                        <p id="weekPaid" class="text-sm font-bold text-emerald-300">$0.00</p>
+                        <p id="weekPaidLabel" class="text-[9px] text-slate-500">Cobrado</p>
+                    </div>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Cierre</p>
+                        <p id="weekFinalAmount" class="text-sm font-bold text-[#b18afc]">$0.00</p>
+                        <p id="weekFinalLabel" class="text-[9px] text-slate-500">Al día</p>
+                    </div>
                 </div>
             </div>
-            <select id="ordersStatusFilter" onchange="renderOrdersTab()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
-                <option value="all">Todos los estados</option>
-                <option value="por_realizar">Por realizar</option>
-                <option value="realizado">Realizado</option>
-                <option value="entregado">Entregado</option>
-            </select>
-            <div id="ordersList" class="space-y-2.5"></div>
+
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button id="filter-all" type="button" onclick="setHistoryFilter('all')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#80ffff] text-[#05191f] whitespace-nowrap transition">Todos</button>
+                <button id="filter-orders" type="button" onclick="setHistoryFilter('orders')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Pedidos</button>
+                <button id="filter-debt" type="button" onclick="setHistoryFilter('debt')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Cargos</button>
+                <button id="filter-payment" type="button" onclick="setHistoryFilter('payment')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Abonos</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="historySearch" type="text" oninput="renderHistory()" placeholder="Buscar por cliente, pedido o nota..." class="w-full rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
+                <select id="historyClientFilter" onchange="renderHistory()" class="w-full rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3 py-2.5 text-sm text-white">
+                    <option value="">Todos los clientes</option>
+                </select>
+            </div>
+
+            <div id="historyList" class="space-y-2"></div>
         </section>
 
-        <!-- TAB 7: CALENDARIO MENSUAL -->
+        <!-- TAB 7: CALENDARIO (última) -->
         <section id="tab-calendar" class="tab-view hidden space-y-3 fade-in">
             <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/30 p-4 flex items-center justify-between">
                 <div>
@@ -254,81 +253,32 @@
         </section>
     </main>
 
-    <!-- Bottom Navigation -->
+    <!-- Bottom Navigation (Insumos -> Historial -> Calendario) -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#05191f]/95 backdrop-blur-md border-t border-[#b18afc]/25 nav-safe">
         <div class="max-w-xl mx-auto grid grid-cols-7 h-16">
             <button id="nav-home" type="button" onclick="openTab('home')" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#80ffff] text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
-                </svg>
                 <span>Inicio</span>
             </button>
             <button id="nav-orders" type="button" onclick="openTab('orders')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-                    <rect x="9" y="3" width="6" height="4" rx="1"/>
-                    <path d="M9 12h6M9 16h4"/>
-                </svg>
                 <span>Pedidos</span>
             </button>
-            <button id="nav-calendar" type="button" onclick="openTab('calendar')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <rect x="3" y="4" width="18" height="18" rx="2"/>
-                    <path d="M16 2v4M8 2v4M3 10h18"/>
-                </svg>
-                <span>Calendario</span>
-            </button>
             <button id="nav-clients" type="button" onclick="openTab('clients')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
-                </svg>
                 <span>Clientes</span>
             </button>
-            <button id="nav-history" type="button" onclick="openTab('history')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
-                    <path d="M3 3v5h5M12 7v5l4 2"/>
-                </svg>
-                <span>Historial</span>
-            </button>
             <button id="nav-recipes" type="button" onclick="openTab('recipes')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
-                    <path d="M8 7h8M8 11h6"/>
-                </svg>
                 <span>Recetas</span>
             </button>
             <button id="nav-ingredients" type="button" onclick="openTab('ingredients')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="m7.5 4.27 9 5.15"/>
-                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
-                    <path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>
-                </svg>
                 <span>Insumos</span>
+            </button>
+            <button id="nav-history" type="button" onclick="openTab('history')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <span>Historial</span>
+            </button>
+            <button id="nav-calendar" type="button" onclick="openTab('calendar')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <span>Calendario</span>
             </button>
         </div>
     </nav>
-
-    <!-- Modal: Configuración Firebase -->
-    <div id="firebaseConfigModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#80ffff]/40 p-5 space-y-3 slide-up">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Configuración de Firebase</h3>
-                <button type="button" onclick="closeModal('firebaseConfigModal')" class="text-slate-400 hover:text-white">✕</button>
-            </div>
-            <p class="text-[11px] text-slate-400">Pega el objeto JSON o los campos de tu proyecto Firebase (Auth + Firestore). Se guarda en este dispositivo.</p>
-            <form onsubmit="saveFirebaseConfigFromModal(event)" class="space-y-2.5">
-                <textarea id="firebaseConfigJsonInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full rounded-xl bg-[#05191f] border border-slate-700 p-3 text-xs text-[#80ffff] font-mono focus:outline-none focus:border-[#80ffff]"></textarea>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="clearFirebaseConfig()" class="py-2 rounded-xl bg-[#05191f] text-rose-300 border border-rose-500/30 text-xs font-semibold">Borrar config</button>
-                    <button type="submit" class="py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Guardar y conectar</button>
-                </div>
-            </form>
-        </div>
-    </div>
 
     <!-- Modal: Pedido por porciones -->
     <div id="orderModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
@@ -398,6 +348,19 @@
         </form>
     </div>
 
+    <!-- Modal: Detalle de Pedido en Historial -->
+    <div id="orderDetailModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#80ffff]/35 p-5 space-y-3 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 id="orderDetailTitle" class="text-base font-bold text-white">Detalle del pedido</h3>
+                <button type="button" onclick="closeModal('orderDetailModal')" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p id="orderDetailMeta" class="text-xs text-slate-400"></p>
+            <div id="orderDetailSplits" class="space-y-1.5"></div>
+            <button type="button" onclick="closeModal('orderDetailModal')" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Cerrar</button>
+        </div>
+    </div>
+
     <!-- Modal: Lista de compras -->
     <div id="shoppingListModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
         <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#80ffff]/35 p-5 space-y-4 slide-up">
@@ -420,7 +383,7 @@
         </div>
     </div>
 
-    <!-- Modal: Cliente -->
+    <!-- Modal: Cliente (con 8 colores) -->
     <div id="newClientModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
         <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#b18afc]/35 p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
@@ -429,7 +392,7 @@
             </div>
             <form onsubmit="saveClient(event)" class="space-y-3">
                 <input id="clientIdInput" type="hidden">
-                <input id="clientColorInput" type="hidden" value="violet">
+                <input id="clientColorInput" type="hidden" value="#b18afc">
                 <div>
                     <label class="block text-xs text-slate-300 mb-1">Nombre</label>
                     <input id="clientNameInput" type="text" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
@@ -438,7 +401,39 @@
                     <label class="block text-xs text-slate-300 mb-1">Teléfono</label>
                     <input id="clientPhoneInput" type="text" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
-                <button id="clientSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Crear Cliente</button>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5">Color del cliente (8 opciones)</label>
+                    <div id="clientColorPalette" class="grid grid-cols-8 gap-2"></div>
+                </div>
+                <button id="clientSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Guardar Cliente</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Receta -->
+    <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#e8d58f]/35 p-5 space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 id="recipeModalTitle" class="text-base font-bold text-white">Nueva Receta</h3>
+                <button type="button" onclick="closeModal('recipeModal')" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <form onsubmit="saveRecipe(event)" class="space-y-3">
+                <input id="recipeIdInput" type="hidden">
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Nombre</label>
+                    <input id="recipeNameInput" type="text" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Porciones / tanda</label>
+                        <input id="recipePortionsInput" type="number" min="1" value="12" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Precio / porción</label>
+                        <input id="recipePriceInput" type="number" step="0.01" min="0" value="2.50" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#e8d58f] text-[#05191f] font-bold text-sm">Guardar Receta</button>
             </form>
         </div>
     </div>
@@ -510,23 +505,32 @@
         </div>
     </div>
 
-    <!-- Modal: Login Firebase -->
+    <!-- Modal: Login Firebase (solo correo/contraseña) -->
     <div id="loginModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
         <div class="w-full max-w-sm rounded-2xl bg-[#0b2730] border border-[#b18afc]/40 p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-bold text-white">Iniciar sesión</h3>
                 <button type="button" onclick="closeModal('loginModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
-            <p class="text-xs text-slate-300">Autentícate para activar la sincronización en tiempo real de <strong>Pastry App</strong> con Firebase.</p>
-            <button type="button" onclick="handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm hover:opacity-90 transition">
-                Continuar con Google
-            </button>
+            <p class="text-xs text-slate-300">Ingresa con tu correo y contraseña configurados en Firebase.</p>
             <form onsubmit="handleEmailLogin(event)" class="space-y-2.5">
-                <input id="loginEmailInput" type="email" required placeholder="tu-correo@gmail.com" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                <input id="loginEmailInput" type="email" required placeholder="correo@ejemplo.com" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 <input id="loginPasswordInput" type="password" required placeholder="Contraseña" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] font-bold text-sm">Entrar con correo</button>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] font-bold text-sm">Entrar</button>
             </form>
             <p id="loginErrorMsg" class="hidden text-xs text-rose-400 text-center"></p>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmación de editar / eliminar -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-[#0b2730] border border-amber-400/40 p-5 space-y-4 slide-up">
+            <h3 id="confirmTitle" class="text-base font-bold text-white">Confirmar acción</h3>
+            <p id="confirmMessage" class="text-xs text-slate-300"></p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeConfirmModal()" class="py-2 rounded-xl bg-[#05191f] text-slate-300 border border-slate-700 text-xs font-semibold">Cancelar</button>
+                <button id="confirmAcceptBtn" type="button" class="py-2 rounded-xl bg-rose-500 text-white text-xs font-bold">Confirmar</button>
+            </div>
         </div>
     </div>
 

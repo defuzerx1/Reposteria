@@ -1,7 +1,17 @@
-// Pastry App - Estado, Firebase (Auth + Firestore), inventario, órdenes de compra y pedidos
+// Pastry App - Estado, Firebase Sync, 8 colores en clientes, confirmación en editar/borrar e historial de pedidos
 
 const STORAGE_KEY = 'pastry_app_state_v1';
-const FIREBASE_CONFIG_KEY = 'pastry_app_firebase_config_v1';
+
+const CLIENT_COLOR_PALETTE = [
+  { name: 'Lila', hex: '#b18afc' },
+  { name: 'Cian', hex: '#80ffff' },
+  { name: 'Dorado', hex: '#e8d58f' },
+  { name: 'Esmeralda', hex: '#34d399' },
+  { name: 'Coral', hex: '#fb7185' },
+  { name: 'Ámbar', hex: '#fbbf24' },
+  { name: 'Cielo', hex: '#38bdf8' },
+  { name: 'Rosa', hex: '#f472b6' }
+];
 
 const ORDER_STATUS_LABELS = {
   por_realizar: 'Por realizar',
@@ -53,6 +63,7 @@ const defaultState = () => ({
 
 let state = loadState();
 let draftOrderSplits = [];
+let pendingConfirmCallback = null;
 
 function loadState() {
   try {
@@ -62,16 +73,14 @@ function loadState() {
     const base = defaultState();
     const merged = { ...base, ...parsed };
     delete merged.sheetsUrl;
-    merged.ingredients = (merged.ingredients || []).map((ing) => ({
-      ...ing,
-      stock: Number(ing.stock ?? ing.packageAmount ?? 0),
-      minStock: Number(ing.minStock ?? 0),
-      packageAmount: Number(ing.packageAmount ?? 1),
-      packagePrice: Number(ing.packagePrice ?? 0)
+    merged.clients = (merged.clients || []).map((c) => ({
+      ...c,
+      color: CLIENT_COLOR_PALETTE.some((p) => p.hex === c.color) ? c.color : CLIENT_COLOR_PALETTE[0].hex
     }));
-    merged.orders = (merged.orders || []).map((ord) => ({
-      ...ord,
-      status: normalizeOrderStatus(ord.status)
+    merged.orders = (merged.orders || []).map((o) => ({
+      ...o,
+      status: normalizeOrderStatus(o.status),
+      splits: Array.isArray(o.splits) ? o.splits : []
     }));
     return merged;
   } catch (err) {
@@ -90,85 +99,6 @@ function saveState(options = {}) {
   if (!options.skipCloud && typeof window.pastryFirebaseSync?.pushState === 'function') {
     window.pastryFirebaseSync.pushState(state);
   }
-}
-
-// --- Configuración Firebase ---
-function getFirebaseConfig() {
-  try {
-    const raw = localStorage.getItem(FIREBASE_CONFIG_KEY);
-    if (!raw) return null;
-    const cfg = JSON.parse(raw);
-    if (cfg && cfg.apiKey && cfg.projectId) return cfg;
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function openFirebaseConfigModal() {
-  const existing = getFirebaseConfig();
-  const textarea = document.getElementById('firebaseConfigJsonInput');
-  if (textarea) {
-    textarea.value = existing ? JSON.stringify(existing, null, 2) : '';
-  }
-  openModal('firebaseConfigModal');
-}
-
-function saveFirebaseConfigFromModal(event) {
-  event.preventDefault();
-  const raw = (document.getElementById('firebaseConfigJsonInput')?.value || '').trim();
-  try {
-    const parsed = JSON.parse(raw);
-    if (!parsed.apiKey || !parsed.projectId) {
-      showToast('Faltan apiKey o projectId en la configuración');
-      return;
-    }
-    localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(parsed));
-    closeModal('firebaseConfigModal');
-    window.pastryFirebaseSync?.init(parsed);
-    showToast('Configuración de Firebase guardada');
-  } catch {
-    showToast('JSON de Firebase inválido');
-  }
-}
-
-function clearFirebaseConfig() {
-  localStorage.removeItem(FIREBASE_CONFIG_KEY);
-  closeModal('firebaseConfigModal');
-  window.pastryFirebaseSync?.disconnect();
-  showToast('Configuración de Firebase eliminada');
-}
-
-function openAuthModal() {
-  if (!getFirebaseConfig()) {
-    openFirebaseConfigModal();
-    showToast('Primero configura Firebase');
-    return;
-  }
-  if (window.pastryFirebaseSync?.currentUser) {
-    window.pastryFirebaseSync.signOut();
-    return;
-  }
-  openModal('loginModal');
-}
-
-function handleGoogleLogin() {
-  window.pastryFirebaseSync?.signInWithGoogle();
-}
-
-function handleEmailLogin(event) {
-  event.preventDefault();
-  const email = document.getElementById('loginEmailInput')?.value || '';
-  const password = document.getElementById('loginPasswordInput')?.value || '';
-  window.pastryFirebaseSync?.signInWithEmail(email, password);
-}
-
-function forceFirebaseSync() {
-  if (!window.pastryFirebaseSync?.pushState) {
-    showToast('Configura e inicia sesión en Firebase primero');
-    return;
-  }
-  window.pastryFirebaseSync.pushState(state, true);
 }
 
 function normalizeOrderStatus(status) {
@@ -198,6 +128,28 @@ function closeModal(id) {
   document.getElementById(id)?.classList.add('hidden');
 }
 
+function openConfirmModal({ title, message, acceptLabel = 'Confirmar', danger = true, onConfirm }) {
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmMessage').textContent = message;
+  const btn = document.getElementById('confirmAcceptBtn');
+  btn.textContent = acceptLabel;
+  btn.className = danger
+    ? 'py-2 rounded-xl bg-rose-500 text-white text-xs font-bold'
+    : 'py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold';
+  pendingConfirmCallback = onConfirm;
+  btn.onclick = () => {
+    const cb = pendingConfirmCallback;
+    closeConfirmModal();
+    if (cb) cb();
+  };
+  openModal('confirmModal');
+}
+
+function closeConfirmModal() {
+  pendingConfirmCallback = null;
+  closeModal('confirmModal');
+}
+
 function openTab(tabName) {
   document.querySelectorAll('.tab-view').forEach((sec) => sec.classList.add('hidden'));
   document.getElementById(`tab-${tabName}`)?.classList.remove('hidden');
@@ -211,10 +163,235 @@ function openTab(tabName) {
   renderAll();
 }
 
+// --- Auth Firebase (solo correo/contraseña) ---
+function openAuthModal() {
+  if (window.pastryFirebaseSync?.currentUser) {
+    window.pastryFirebaseSync.signOut();
+    return;
+  }
+  const errEl = document.getElementById('loginErrorMsg');
+  if (errEl) errEl.classList.add('hidden');
+  openModal('loginModal');
+}
+
+function handleEmailLogin(event) {
+  event.preventDefault();
+  const email = (document.getElementById('loginEmailInput')?.value || '').trim();
+  const password = document.getElementById('loginPasswordInput')?.value || '';
+  window.pastryFirebaseSync?.signInWithEmail(email, password);
+}
+
+function forceFirebaseSync() {
+  if (!window.pastryFirebaseSync?.pushState) {
+    showToast('SDK de Firebase no disponible');
+    return;
+  }
+  window.pastryFirebaseSync.pushState(state, true);
+}
+
+// --- Clientes (8 colores, editar y borrar con confirmación) ---
+function renderClientColorPalette(selectedHex) {
+  const container = document.getElementById('clientColorPalette');
+  if (!container) return;
+  container.innerHTML = CLIENT_COLOR_PALETTE.map((c) => {
+    const active = c.hex === selectedHex;
+    return `<button type="button" title="${c.name}" onclick="selectClientColor('${c.hex}')" class="w-8 h-8 rounded-full border-2 transition ${active ? 'border-white scale-110' : 'border-transparent opacity-80'}" style="background:${c.hex}"></button>`;
+  }).join('');
+}
+
+function selectClientColor(hex) {
+  document.getElementById('clientColorInput').value = hex;
+  renderClientColorPalette(hex);
+}
+
+function openClientModal(clientId = null) {
+  const client = clientId ? state.clients.find((c) => c.id === clientId) : null;
+  document.getElementById('clientModalTitle').textContent = client ? 'Editar Cliente' : 'Nuevo Cliente';
+  document.getElementById('clientIdInput').value = client?.id || '';
+  document.getElementById('clientNameInput').value = client?.name || '';
+  document.getElementById('clientPhoneInput').value = client?.phone || '';
+  const color = client?.color || CLIENT_COLOR_PALETTE[0].hex;
+  document.getElementById('clientColorInput').value = color;
+  renderClientColorPalette(color);
+  openModal('newClientModal');
+}
+
+function saveClient(event) {
+  event.preventDefault();
+  const id = document.getElementById('clientIdInput').value || '';
+  const name = document.getElementById('clientNameInput').value.trim();
+  const phone = document.getElementById('clientPhoneInput').value.trim();
+  const color = document.getElementById('clientColorInput').value || CLIENT_COLOR_PALETTE[0].hex;
+
+  const commit = () => {
+    if (id) {
+      const idx = state.clients.findIndex((c) => c.id === id);
+      if (idx >= 0) state.clients[idx] = { ...state.clients[idx], name, phone, color };
+      showToast('Cliente actualizado');
+    } else {
+      state.clients.push({ id: uid('cli'), name, phone, color });
+      showToast('Cliente creado');
+    }
+    saveState();
+    closeModal('newClientModal');
+    renderClients();
+    renderHistory();
+  };
+
+  if (id) {
+    openConfirmModal({
+      title: 'Confirmar edición',
+      message: `¿Guardar los cambios del cliente "${name}"?`,
+      acceptLabel: 'Guardar cambios',
+      danger: false,
+      onConfirm: commit
+    });
+  } else {
+    commit();
+  }
+}
+
+function deleteClient(clientId) {
+  const client = state.clients.find((c) => c.id === clientId);
+  if (!client) return;
+  openConfirmModal({
+    title: 'Eliminar cliente',
+    message: `¿Seguro que deseas eliminar a "${client.name}"?`,
+    acceptLabel: 'Eliminar',
+    danger: true,
+    onConfirm: () => {
+      state.clients = state.clients.filter((c) => c.id !== clientId);
+      saveState();
+      renderClients();
+      renderHistory();
+      showToast('Cliente eliminado');
+    }
+  });
+}
+
+function renderClients() {
+  const q = (document.getElementById('clientSearch')?.value || '').toLowerCase().trim();
+  const list = document.getElementById('clientsList');
+  if (!list) return;
+  const filtered = state.clients.filter((c) => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q));
+  list.innerHTML = filtered.length
+    ? filtered.map((c) => `
+        <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-4 h-4 rounded-full shrink-0 border border-white/30" style="background:${c.color || '#b18afc'}"></span>
+            <div class="min-w-0">
+              <p class="text-sm font-bold text-white truncate">${c.name}</p>
+              <p class="text-xs text-slate-400 truncate">${c.phone || 'Sin teléfono'}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openClientModal('${c.id}')" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-xs font-semibold">Editar</button>
+            <button type="button" onclick="deleteClient('${c.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">Borrar</button>
+          </div>
+        </div>`).join('')
+    : '<p class="text-xs text-slate-400">No hay clientes registrados.</p>';
+}
+
+// --- Insumos (editar y borrar con confirmación) ---
 function getIngredientById(id) {
   return state.ingredients.find((i) => i.id === id) || null;
 }
 
+function openIngredientModal(id = null) {
+  const ing = id ? getIngredientById(id) : null;
+  document.getElementById('ingredientModalTitle').textContent = ing ? 'Editar Insumo' : 'Nuevo Insumo';
+  document.getElementById('ingredientIdInput').value = ing?.id || '';
+  document.getElementById('ingredientNameInput').value = ing?.name || '';
+  document.getElementById('ingredientAmountInput').value = ing?.packageAmount ?? 1000;
+  document.getElementById('ingredientUnitInput').value = ing?.unit || 'g';
+  document.getElementById('ingredientStockInput').value = ing?.stock ?? 0;
+  document.getElementById('ingredientMinStockInput').value = ing?.minStock ?? 0;
+  document.getElementById('ingredientPriceInput').value = ing?.packagePrice ?? 0;
+  openModal('ingredientModal');
+}
+
+function saveIngredient(event) {
+  event.preventDefault();
+  const existingId = document.getElementById('ingredientIdInput').value || '';
+  const id = existingId || uid('ing');
+  const payload = {
+    id,
+    name: document.getElementById('ingredientNameInput').value.trim(),
+    packageAmount: Math.max(0.01, Number(document.getElementById('ingredientAmountInput').value || 1)),
+    unit: document.getElementById('ingredientUnitInput').value,
+    stock: Math.max(0, Number(document.getElementById('ingredientStockInput').value || 0)),
+    minStock: Math.max(0, Number(document.getElementById('ingredientMinStockInput').value || 0)),
+    packagePrice: Math.max(0, Number(document.getElementById('ingredientPriceInput').value || 0))
+  };
+
+  const commit = () => {
+    const idx = state.ingredients.findIndex((i) => i.id === id);
+    if (idx >= 0) state.ingredients[idx] = payload;
+    else state.ingredients.push(payload);
+    saveState();
+    closeModal('ingredientModal');
+    renderAll();
+    showToast(existingId ? 'Insumo actualizado' : 'Insumo guardado');
+  };
+
+  if (existingId) {
+    openConfirmModal({
+      title: 'Confirmar edición',
+      message: `¿Guardar los cambios del insumo "${payload.name}"?`,
+      acceptLabel: 'Guardar cambios',
+      danger: false,
+      onConfirm: commit
+    });
+  } else {
+    commit();
+  }
+}
+
+function deleteIngredient(id) {
+  const ing = getIngredientById(id);
+  if (!ing) return;
+  openConfirmModal({
+    title: 'Eliminar insumo',
+    message: `¿Seguro que deseas eliminar el insumo "${ing.name}"?`,
+    acceptLabel: 'Eliminar',
+    danger: true,
+    onConfirm: () => {
+      state.ingredients = state.ingredients.filter((i) => i.id !== id);
+      saveState();
+      renderIngredients();
+      showToast('Insumo eliminado');
+    }
+  });
+}
+
+function renderIngredients() {
+  const q = (document.getElementById('ingredientSearch')?.value || '').toLowerCase().trim();
+  const list = document.getElementById('ingredientsList');
+  if (!list) return;
+  const lowStock = state.ingredients.filter((i) => Number(i.stock || 0) <= Number(i.minStock || 0));
+  document.getElementById('lowStockCount').textContent = String(lowStock.length);
+  document.getElementById('shoppingListCount').textContent = `${state.shoppingList.length} items`;
+  const filtered = state.ingredients.filter((i) => i.name.toLowerCase().includes(q));
+  list.innerHTML = filtered.map((ing) => {
+    const isLow = Number(ing.stock || 0) <= Number(ing.minStock || 0);
+    return `
+      <div class="rounded-2xl bg-[#0b2730] border ${isLow ? 'border-amber-400/45' : 'border-[#80ffff]/20'} p-3 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-sm font-bold text-white">${ing.name}</p>
+          <p class="text-[11px] text-slate-400">Pres.: ${ing.packageAmount} ${ing.unit} · ${formatUSD(ing.packagePrice)}</p>
+        </div>
+        <div class="text-right space-y-1">
+          <p class="text-xs font-extrabold ${isLow ? 'text-amber-300' : 'text-emerald-300'}">Stock: ${Number(ing.stock || 0).toFixed(0)} ${ing.unit}</p>
+          <div class="flex items-center justify-end gap-1.5">
+            <button type="button" onclick="openIngredientModal('${ing.id}')" class="px-2 py-0.5 rounded bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-[11px]">Editar</button>
+            <button type="button" onclick="deleteIngredient('${ing.id}')" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-[11px]">Borrar</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- Recetas (editar y borrar con confirmación) ---
 function getRecipeIngredientTotals(recipe, targetPortions) {
   const basePortions = Math.max(1, Number(recipe?.portionsPerBatch || 1));
   const scale = Math.max(1, Number(targetPortions || basePortions)) / basePortions;
@@ -240,6 +417,92 @@ function getRecipeBatchCost(recipe) {
   }, 0);
 }
 
+function openRecipeModal(id = null) {
+  const rec = id ? state.recipes.find((r) => r.id === id) : null;
+  document.getElementById('recipeModalTitle').textContent = rec ? 'Editar Receta' : 'Nueva Receta';
+  document.getElementById('recipeIdInput').value = rec?.id || '';
+  document.getElementById('recipeNameInput').value = rec?.name || '';
+  document.getElementById('recipePortionsInput').value = rec?.portionsPerBatch || 12;
+  document.getElementById('recipePriceInput').value = Number(rec?.pricePerPortion || 2.5).toFixed(2);
+  openModal('recipeModal');
+}
+
+function saveRecipe(event) {
+  event.preventDefault();
+  const existingId = document.getElementById('recipeIdInput').value || '';
+  const name = document.getElementById('recipeNameInput').value.trim();
+  const portionsPerBatch = Math.max(1, Number(document.getElementById('recipePortionsInput').value || 12));
+  const pricePerPortion = Math.max(0, Number(document.getElementById('recipePriceInput').value || 0));
+
+  const commit = () => {
+    if (existingId) {
+      const idx = state.recipes.findIndex((r) => r.id === existingId);
+      if (idx >= 0) state.recipes[idx] = { ...state.recipes[idx], name, portionsPerBatch, pricePerPortion };
+      showToast('Receta actualizada');
+    } else {
+      state.recipes.push({ id: uid('rec'), name, portionsPerBatch, pricePerPortion, steps: [] });
+      showToast('Receta creada');
+    }
+    saveState();
+    closeModal('recipeModal');
+    renderRecipes();
+  };
+
+  if (existingId) {
+    openConfirmModal({
+      title: 'Confirmar edición',
+      message: `¿Guardar los cambios de la receta "${name}"?`,
+      acceptLabel: 'Guardar cambios',
+      danger: false,
+      onConfirm: commit
+    });
+  } else {
+    commit();
+  }
+}
+
+function deleteRecipe(id) {
+  const rec = state.recipes.find((r) => r.id === id);
+  if (!rec) return;
+  openConfirmModal({
+    title: 'Eliminar receta',
+    message: `¿Seguro que deseas eliminar la receta "${rec.name}"?`,
+    acceptLabel: 'Eliminar',
+    danger: true,
+    onConfirm: () => {
+      state.recipes = state.recipes.filter((r) => r.id !== id);
+      saveState();
+      renderRecipes();
+      showToast('Receta eliminada');
+    }
+  });
+}
+
+function renderRecipes() {
+  const container = document.getElementById('recipesList');
+  if (!container) return;
+  container.innerHTML = state.recipes.map((rec) => {
+    const batchCost = getRecipeBatchCost(rec);
+    const unitCost = batchCost / Math.max(1, Number(rec.portionsPerBatch || 1));
+    return `
+      <div class="rounded-2xl bg-[#0b2730] border border-[#e8d58f]/25 p-4 flex items-start justify-between gap-2">
+        <div>
+          <h3 class="text-sm font-bold text-white">${rec.name}</h3>
+          <p class="text-[11px] text-slate-400">${rec.portionsPerBatch} porc./tanda · Venta: ${formatUSD(rec.pricePerPortion)}/porc.</p>
+        </div>
+        <div class="text-right space-y-1">
+          <p class="text-xs font-bold text-[#e8d58f]">Costo tanda: ${formatUSD(batchCost)}</p>
+          <p class="text-[11px] text-[#80ffff]">Unitario: ${formatUSD(unitCost)}</p>
+          <div class="flex items-center justify-end gap-1.5 pt-1">
+            <button type="button" onclick="openRecipeModal('${rec.id}')" class="px-2 py-0.5 rounded bg-[#05191f] text-[#e8d58f] border border-[#e8d58f]/35 text-[11px]">Editar</button>
+            <button type="button" onclick="deleteRecipe('${rec.id}')" class="px-2 py-0.5 rounded bg-rose-500/15 text-rose-300 border border-rose-500/35 text-[11px]">Borrar</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- Pedidos y stock ---
 function computeOrderStockAnalysis(recipe, portions) {
   const reqs = recipe ? getRecipeIngredientTotals(recipe, portions) : [];
   const rows = [];
@@ -253,19 +516,15 @@ function computeOrderStockAnalysis(recipe, portions) {
     const buyCost = packagesToBuy * Number(ingredient.packagePrice || 0);
     rows.push({ ingredient, needed, available, deficit, packagesToBuy, buyQty, buyCost });
     if (packagesToBuy > 0) {
-      purchaseOrders.push({
-        ingredientId: ingredient.id, name: ingredient.name, unit: ingredient.unit,
-        needed, available, deficit, packageAmount: pkgAmt, packagesToBuy, buyQty, buyCost
-      });
+      purchaseOrders.push({ ingredientId: ingredient.id, name: ingredient.name, unit: ingredient.unit, needed, available, deficit, packageAmount: pkgAmt, packagesToBuy, buyQty, buyCost });
     }
   });
   return { rows, purchaseOrders };
 }
 
 function evaluateOrderStockRequirements() {
-  const recipeId = document.getElementById('orderRecipeSelect')?.value;
+  const recipe = state.recipes.find((r) => r.id === document.getElementById('orderRecipeSelect')?.value);
   const portions = Math.max(1, Number(document.getElementById('orderTotalPortionsInput')?.value || 1));
-  const recipe = state.recipes.find((r) => r.id === recipeId);
   const badge = document.getElementById('orderStockBadge');
   const breakdown = document.getElementById('orderStockBreakdown');
   const poBox = document.getElementById('orderPurchaseOrderBox');
@@ -414,14 +673,15 @@ function saveOrder(event) {
     }
   }
 
+  const orderId = uid('ord');
   const order = {
-    id: uid('ord'), recipeId, title, totalPortions, pricePerPortion, deliveryDate, status,
+    id: orderId, recipeId, title, totalPortions, pricePerPortion, deliveryDate, status,
     splits: draftOrderSplits.map((s) => ({ ...s })), createdAt: new Date().toISOString()
   };
   state.orders.unshift(order);
   order.splits.forEach((sp) => {
     state.transactions.unshift({
-      id: uid('tx'), type: 'debt', clientId: sp.clientId,
+      id: uid('tx'), orderId, type: 'debt', clientId: sp.clientId,
       productName: `${title} (${sp.portions} porc.)`, qty: sp.portions,
       amount: sp.portions * pricePerPortion, date: deliveryDate, deliveryDate
     });
@@ -449,9 +709,162 @@ function toggleOrderSplitPaid(orderId, splitIdx) {
   renderAll();
 }
 
+// --- Historial: filtros corregidos, detalle clientes/porciones y eliminar pedido con confirmación ---
+function setHistoryFilter(filter) {
+  state.historyFilter = filter;
+  document.querySelectorAll('.filter-chip').forEach((chip) => {
+    chip.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition';
+  });
+  const active = document.getElementById(`filter-${filter}`);
+  if (active) {
+    active.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#80ffff] text-[#05191f] whitespace-nowrap transition';
+  }
+  renderHistory();
+}
+
+function changeHistoryWeek(delta) {
+  state.historyWeekOffset = Number(state.historyWeekOffset || 0) + delta;
+  renderHistory();
+}
+
+function openOrderDetailModal(orderId) {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+  document.getElementById('orderDetailTitle').textContent = order.title;
+  document.getElementById('orderDetailMeta').textContent =
+    `Entrega: ${order.deliveryDate || 'Sin fecha'} · Estado: ${ORDER_STATUS_LABELS[normalizeOrderStatus(order.status)]} · Total: ${order.totalPortions} porciones`;
+  const splitsEl = document.getElementById('orderDetailSplits');
+  if (!order.splits?.length) {
+    splitsEl.innerHTML = '<p class="text-xs text-slate-400">Sin reparto por cliente registrado.</p>';
+  } else {
+    splitsEl.innerHTML = order.splits.map((sp) => {
+      const client = state.clients.find((c) => c.id === sp.clientId);
+      const color = client?.color || '#b18afc';
+      return `
+        <div class="rounded-xl bg-[#05191f] border border-slate-800 px-3 py-2 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <span class="w-3 h-3 rounded-full" style="background:${color}"></span>
+            <span class="font-semibold text-white">${client?.name || sp.clientName || 'Cliente'}</span>
+          </div>
+          <span class="text-[#80ffff] font-bold">${Number(sp.portions || 0)} porciones</span>
+        </div>`;
+    }).join('');
+  }
+  openModal('orderDetailModal');
+}
+
+function deleteOrderFromHistory(orderId) {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return;
+  openConfirmModal({
+    title: 'Eliminar pedido cancelado',
+    message: `¿Seguro que deseas eliminar por completo el pedido "${order.title}" y sus cargos asociados?`,
+    acceptLabel: 'Eliminar pedido',
+    danger: true,
+    onConfirm: () => {
+      state.orders = state.orders.filter((o) => o.id !== orderId);
+      state.transactions = state.transactions.filter((t) => t.orderId !== orderId);
+      saveState();
+      renderAll();
+      showToast('Pedido eliminado');
+    }
+  });
+}
+
+function renderHistory() {
+  const clientFilterEl = document.getElementById('historyClientFilter');
+  if (clientFilterEl) {
+    const prev = clientFilterEl.value;
+    clientFilterEl.innerHTML = '<option value="">Todos los clientes</option>' +
+      state.clients.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+    clientFilterEl.value = state.clients.some((c) => c.id === prev) ? prev : '';
+  }
+
+  const q = (document.getElementById('historySearch')?.value || '').toLowerCase().trim();
+  const selectedClientId = document.getElementById('historyClientFilter')?.value || '';
+  const filter = state.historyFilter || 'all';
+  const list = document.getElementById('historyList');
+  if (!list) return;
+
+  const orderEntries = state.orders.map((o) => ({
+    kind: 'order',
+    id: o.id,
+    date: o.deliveryDate || '',
+    title: o.title,
+    order: o
+  }));
+
+  const txEntries = state.transactions.map((t) => ({
+    kind: 'tx',
+    id: t.id,
+    date: t.date || '',
+    title: t.productName || (t.type === 'payment' ? 'Abono' : 'Cargo'),
+    tx: t
+  }));
+
+  let entries = [];
+  if (filter === 'orders') entries = orderEntries;
+  else if (filter === 'debt') entries = txEntries.filter((e) => e.tx.type === 'debt');
+  else if (filter === 'payment') entries = txEntries.filter((e) => e.tx.type === 'payment');
+  else entries = [...orderEntries, ...txEntries];
+
+  if (selectedClientId) {
+    entries = entries.filter((e) => {
+      if (e.kind === 'order') return (e.order.splits || []).some((s) => s.clientId === selectedClientId);
+      return e.tx.clientId === selectedClientId;
+    });
+  }
+
+  if (q) {
+    entries = entries.filter((e) => {
+      if (e.kind === 'order') {
+        const names = (e.order.splits || []).map((s) => s.clientName || '').join(' ').toLowerCase();
+        return (e.order.title || '').toLowerCase().includes(q) || names.includes(q);
+      }
+      const c = state.clients.find((cl) => cl.id === e.tx.clientId);
+      return (e.tx.productName || '').toLowerCase().includes(q) || (c?.name || '').toLowerCase().includes(q);
+    });
+  }
+
+  if (!entries.length) {
+    list.innerHTML = '<div class="rounded-2xl bg-[#0b2730] border border-slate-800 p-5 text-center text-xs text-slate-400">No hay registros en el historial con este filtro.</div>';
+    return;
+  }
+
+  list.innerHTML = entries.map((e) => {
+    if (e.kind === 'order') {
+      const o = e.order;
+      const splitsCount = (o.splits || []).length;
+      const totalAmt = Number(o.totalPortions || 0) * Number(o.pricePerPortion || 0);
+      return `
+        <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/25 p-3.5 flex items-center justify-between gap-2">
+          <button type="button" onclick="openOrderDetailModal('${o.id}')" class="text-left flex-1 min-w-0">
+            <p class="text-sm font-bold text-white truncate">${o.title}</p>
+            <p class="text-[11px] text-slate-400">Entrega: <span class="text-[#80ffff]">${o.deliveryDate || 'Sin fecha'}</span> · ${splitsCount} cliente(s) · ${o.totalPortions} porc. · ${formatUSD(totalAmt)}</p>
+          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="openOrderDetailModal('${o.id}')" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-xs font-semibold">Detalle</button>
+            <button type="button" onclick="deleteOrderFromHistory('${o.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 border border-rose-500/35 text-xs font-semibold">Eliminar</button>
+          </div>
+        </div>`;
+    }
+    const t = e.tx;
+    const c = state.clients.find((cl) => cl.id === t.clientId);
+    const isPayment = t.type === 'payment';
+    return `
+      <div class="rounded-2xl bg-[#0b2730] border border-slate-800 p-3 flex items-center justify-between gap-2">
+        <div>
+          <p class="text-xs font-bold text-white">${t.productName || (isPayment ? 'Abono' : 'Cargo')}</p>
+          <p class="text-[10px] text-slate-400">${c?.name || 'Cliente'} · ${t.date || ''}</p>
+        </div>
+        <span class="text-xs font-extrabold ${isPayment ? 'text-emerald-300' : 'text-[#b18afc]'}">${isPayment ? '+' : ''}${formatUSD(t.amount)}</span>
+      </div>`;
+  }).join('');
+}
+
 function clearCalendarDateFilter() {
   state.selectedCalendarDate = null;
-  saveState();
+  saveState({ skipCloud: true });
   renderOrdersTab();
   renderCalendar();
 }
@@ -544,92 +957,6 @@ function changeCalendarMonth(delta) {
   renderCalendar();
 }
 
-function renderIngredients() {
-  const q = (document.getElementById('ingredientSearch')?.value || '').toLowerCase().trim();
-  const list = document.getElementById('ingredientsList');
-  if (!list) return;
-  const lowStock = state.ingredients.filter((i) => Number(i.stock || 0) <= Number(i.minStock || 0));
-  document.getElementById('lowStockCount').textContent = String(lowStock.length);
-  document.getElementById('shoppingListCount').textContent = `${state.shoppingList.length} items`;
-  const filtered = state.ingredients.filter((i) => i.name.toLowerCase().includes(q));
-  list.innerHTML = filtered.map((ing) => {
-    const isLow = Number(ing.stock || 0) <= Number(ing.minStock || 0);
-    return `<div class="rounded-2xl bg-[#0b2730] border ${isLow ? 'border-amber-400/45' : 'border-[#80ffff]/20'} p-3 flex items-center justify-between gap-2"><div><p class="text-sm font-bold text-white">${ing.name}</p><p class="text-[11px] text-slate-400">Pres.: ${ing.packageAmount} ${ing.unit} · ${formatUSD(ing.packagePrice)}</p></div><div class="text-right"><p class="text-xs font-extrabold ${isLow ? 'text-amber-300' : 'text-emerald-300'}">Stock: ${Number(ing.stock || 0).toFixed(0)} ${ing.unit}</p><button type="button" onclick="openIngredientModal('${ing.id}')" class="text-[11px] text-[#80ffff] underline">Editar</button></div></div>`;
-  }).join('');
-}
-
-function openIngredientModal(id = null) {
-  const ing = id ? getIngredientById(id) : null;
-  document.getElementById('ingredientModalTitle').textContent = ing ? 'Editar Insumo' : 'Nuevo Insumo';
-  document.getElementById('ingredientIdInput').value = ing?.id || '';
-  document.getElementById('ingredientNameInput').value = ing?.name || '';
-  document.getElementById('ingredientAmountInput').value = ing?.packageAmount ?? 1000;
-  document.getElementById('ingredientUnitInput').value = ing?.unit || 'g';
-  document.getElementById('ingredientStockInput').value = ing?.stock ?? 0;
-  document.getElementById('ingredientMinStockInput').value = ing?.minStock ?? 0;
-  document.getElementById('ingredientPriceInput').value = ing?.packagePrice ?? 0;
-  openModal('ingredientModal');
-}
-
-function saveIngredient(event) {
-  event.preventDefault();
-  const id = document.getElementById('ingredientIdInput').value || uid('ing');
-  const payload = {
-    id,
-    name: document.getElementById('ingredientNameInput').value.trim(),
-    packageAmount: Math.max(0.01, Number(document.getElementById('ingredientAmountInput').value || 1)),
-    unit: document.getElementById('ingredientUnitInput').value,
-    stock: Math.max(0, Number(document.getElementById('ingredientStockInput').value || 0)),
-    minStock: Math.max(0, Number(document.getElementById('ingredientMinStockInput').value || 0)),
-    packagePrice: Math.max(0, Number(document.getElementById('ingredientPriceInput').value || 0))
-  };
-  const idx = state.ingredients.findIndex((i) => i.id === id);
-  if (idx >= 0) state.ingredients[idx] = payload;
-  else state.ingredients.push(payload);
-  saveState();
-  closeModal('ingredientModal');
-  renderAll();
-  showToast('Insumo guardado');
-}
-
-function renderRecipes() {
-  const container = document.getElementById('recipesList');
-  if (!container) return;
-  container.innerHTML = state.recipes.map((rec) => {
-    const batchCost = getRecipeBatchCost(rec);
-    const unitCost = batchCost / Math.max(1, Number(rec.portionsPerBatch || 1));
-    return `<div class="rounded-2xl bg-[#0b2730] border border-[#e8d58f]/25 p-4 flex items-start justify-between gap-2"><div><h3 class="text-sm font-bold text-white">${rec.name}</h3><p class="text-[11px] text-slate-400">${rec.portionsPerBatch} porc./tanda · Venta: ${formatUSD(rec.pricePerPortion)}/porc.</p></div><div class="text-right"><p class="text-xs font-bold text-[#e8d58f]">Costo tanda: ${formatUSD(batchCost)}</p><p class="text-[11px] text-[#80ffff]">Unitario: ${formatUSD(unitCost)}</p></div></div>`;
-  }).join('');
-}
-
-function renderClients() {
-  const q = (document.getElementById('clientSearch')?.value || '').toLowerCase().trim();
-  const list = document.getElementById('clientsList');
-  if (!list) return;
-  const filtered = state.clients.filter((c) => c.name.toLowerCase().includes(q) || (c.phone || '').includes(q));
-  list.innerHTML = filtered.length
-    ? filtered.map((c) => `<div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3 flex items-center justify-between"><div><p class="text-sm font-bold text-white">${c.name}</p><p class="text-xs text-slate-400">${c.phone || 'Sin teléfono'}</p></div></div>`).join('')
-    : '<p class="text-xs text-slate-400">No hay clientes registrados.</p>';
-}
-
-function openClientModal() {
-  document.getElementById('clientIdInput').value = '';
-  document.getElementById('clientNameInput').value = '';
-  document.getElementById('clientPhoneInput').value = '';
-  openModal('newClientModal');
-}
-
-function saveClient(event) {
-  event.preventDefault();
-  const name = document.getElementById('clientNameInput').value.trim();
-  const phone = document.getElementById('clientPhoneInput').value.trim();
-  state.clients.push({ id: uid('cli'), name, phone, color: 'violet' });
-  saveState();
-  closeModal('newClientModal');
-  renderClients();
-  showToast('Cliente creado');
-}
-
 function openPaymentModal() {
   const sel = document.getElementById('paymentClientSelect');
   if (sel) sel.innerHTML = state.clients.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
@@ -646,6 +973,7 @@ function savePayment(event) {
   saveState();
   closeModal('paymentModal');
   renderHomeCounters();
+  renderHistory();
   showToast('Abono registrado');
 }
 
@@ -669,6 +997,7 @@ function renderAll() {
   renderIngredients();
   renderRecipes();
   renderClients();
+  renderHistory();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
