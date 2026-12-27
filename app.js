@@ -75,6 +75,12 @@ const DEFAULT_TRANSACTIONS = [
     }
 ];
 
+const ORDER_STATUSES = [
+    { id: 'por_preparar', label: 'Por preparar' },
+    { id: 'listo_retirar', label: 'Listo de retirar' },
+    { id: 'entregado', label: 'Entregado' }
+];
+
 let memoryStore = null;
 let state = {
     clients: [],
@@ -82,6 +88,7 @@ let state = {
     recipes: [],
     products: [],
     transactions: [],
+    orders: [],
     sheetsUrl: '',
     historyFilter: 'all',
     historyWeekOffset: 0
@@ -90,6 +97,11 @@ let activeClientDetailId = null;
 let pendingDelete = null;
 let draftRecipeSteps = [];
 let activeBatchRecipeId = null;
+
+// Estado para pedidos por porciones y calendario
+let draftOrderSplits = [];
+let calendarCursor = new Date();
+let selectedCalendarDate = null;
 
 function getClientColor(colorId) {
     return CLIENT_COLORS.find(c => c.id === colorId) || CLIENT_COLORS[0];
@@ -104,6 +116,12 @@ function safeStorageSet(val) {
     try { window.localStorage.setItem(STORAGE_KEY, val); } catch (e) {}
 }
 
+function normalizeOrderStatus(status) {
+    if (status === 'por_preparar' || status === 'listo_retirar' || status === 'entregado') return status;
+    if (status === 'completed') return 'entregado';
+    return 'por_preparar';
+}
+
 function loadState() {
     try {
         const raw = safeStorageGet();
@@ -114,6 +132,7 @@ function loadState() {
             state.recipes = Array.isArray(parsed.recipes) ? parsed.recipes : DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
             state.products = Array.isArray(parsed.products) ? parsed.products : [];
             state.transactions = Array.isArray(parsed.transactions) ? parsed.transactions : DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
+            state.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
             state.sheetsUrl = parsed.sheetsUrl || '';
         } else {
             state.clients = DEFAULT_CLIENTS.map(x => ({ ...x }));
@@ -121,6 +140,7 @@ function loadState() {
             state.recipes = DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
             state.products = [];
             state.transactions = DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
+            state.orders = [];
             saveState();
         }
     } catch (e) {
@@ -128,6 +148,7 @@ function loadState() {
         state.ingredients = DEFAULT_INGREDIENTS.map(x => ({ ...x }));
         state.recipes = DEFAULT_RECIPES.map(x => JSON.parse(JSON.stringify(x)));
         state.transactions = DEFAULT_TRANSACTIONS.map(x => ({ ...x }));
+        state.orders = [];
     }
     const urlInput = document.getElementById('sheetsUrlInput');
     if (urlInput) urlInput.value = state.sheetsUrl;
@@ -140,6 +161,7 @@ function getStateSnapshot() {
         recipes: state.recipes,
         products: state.recipes.map(r => ({ id: r.id, name: r.name, category: 'Receta', price: Number(r.pricePerPortion || 0) })),
         transactions: state.transactions,
+        orders: state.orders,
         sheetsUrl: state.sheetsUrl
     };
 }
@@ -163,6 +185,7 @@ window.applyRemotePastryState = function(remoteData) {
         recipes: Array.isArray(remoteData.recipes) ? remoteData.recipes : state.recipes,
         products: Array.isArray(remoteData.products) ? remoteData.products : state.products,
         transactions: Array.isArray(remoteData.transactions) ? remoteData.transactions : state.transactions,
+        orders: Array.isArray(remoteData.orders) ? remoteData.orders : state.orders,
         sheetsUrl: remoteData.sheetsUrl !== undefined ? remoteData.sheetsUrl : state.sheetsUrl
     };
     const nextRaw = JSON.stringify(nextSnapshot);
@@ -173,6 +196,7 @@ window.applyRemotePastryState = function(remoteData) {
     state.recipes = nextSnapshot.recipes;
     state.products = nextSnapshot.products;
     state.transactions = nextSnapshot.transactions;
+    state.orders = nextSnapshot.orders;
     state.sheetsUrl = nextSnapshot.sheetsUrl;
 
     const urlInput = document.getElementById('sheetsUrlInput');
@@ -241,8 +265,13 @@ function getTxAmountForBalance(tx) {
     return 0;
 }
 
+function getOrderPendingPortions(order) {
+    const splits = Array.isArray(order.splits) ? order.splits : [];
+    return splits.filter(s => !s.paid).reduce((sum, s) => sum + Number(s.portions || 0), 0);
+}
+
 function getClientStats(clientId) {
-    let billed = 0, paid = 0, inProgress = 0;
+    let billed = 0, paid = 0, inProgress = 0, pendingPortions = 0;
     state.transactions.forEach(t => {
         if (t.clientId === clientId) {
             const amt = Number(t.amount || 0);
@@ -253,7 +282,19 @@ function getClientStats(clientId) {
             if (t.type === 'payment') paid += amt;
         }
     });
-    return { billed, paid, inProgress, pending: billed - paid };
+    (state.orders || []).forEach(o => {
+        const status = normalizeOrderStatus(o.status);
+        (o.splits || []).forEach(s => {
+            if (s.clientId === clientId && !s.paid) {
+                const p = Number(s.portions || 0);
+                if (status === 'entregado') {
+                    pendingPortions += p;
+                    billed += p * Number(o.pricePerPortion || 0);
+                }
+            }
+        });
+    });
+    return { billed, paid, inProgress, pending: billed - paid, pendingPortions };
 }
 
 window.closeModal = function(modalId) {
@@ -284,6 +325,8 @@ function renderAll() {
     renderHistory();
     renderRecipes();
     renderIngredients();
+    renderOrdersTab();
+    renderCalendarTab();
 }
 
 function parseDateLocal(dateStr) {
@@ -315,43 +358,89 @@ function renderHome() {
         if (t.type === 'debt' && isDesignCompleted(t)) totalBilled += amt;
         if (t.type === 'payment') totalPaid += amt;
     });
+
+    const orders = state.orders || [];
+    let ordersToDeliver = 0;
+    let ordersToCollect = 0;
+    let unpaidPortions = 0;
+
+    orders.forEach(o => {
+        const st = normalizeOrderStatus(o.status);
+        const pendingP = getOrderPendingPortions(o);
+        if (st !== 'entregado') ordersToDeliver += 1;
+        if (st === 'entregado' && pendingP > 0) {
+            ordersToCollect += 1;
+            unpaidPortions += pendingP;
+            totalBilled += pendingP * Number(o.pricePerPortion || 0);
+        }
+    });
+
+    const elDeliver = document.getElementById('homeOrdersToDeliver');
+    const elCollect = document.getElementById('homeOrdersToCollect');
+    const elPortions = document.getElementById('homeUnpaidPortions');
+    if (elDeliver) elDeliver.textContent = String(ordersToDeliver);
+    if (elCollect) elCollect.textContent = String(ordersToCollect);
+    if (elPortions) elPortions.textContent = `${unpaidPortions} porcion${unpaidPortions === 1 ? '' : 'es'} sin cobrar`;
+
     document.getElementById('kpiBilled').textContent = formatUSD(totalBilled);
     document.getElementById('kpiPaid').textContent = formatUSD(totalPaid);
     document.getElementById('kpiPending').textContent = formatUSD(totalBilled - totalPaid);
 
     const pendingClients = state.clients
         .map(c => ({ ...c, ...getClientStats(c.id) }))
-        .filter(c => c.pending > 0.009)
+        .filter(c => c.pending > 0.009 || c.pendingPortions > 0)
         .sort((a, b) => b.pending - a.pending);
 
     const inProgressDesigns = state.transactions.filter(t => t.type === 'debt' && !isDesignCompleted(t));
-    document.getElementById('homeInProgressCount').textContent = `${inProgressDesigns.length} tarea${inProgressDesigns.length === 1 ? '' : 's'}`;
+    const pendingOrdersCount = orders.filter(o => normalizeOrderStatus(o.status) !== 'entregado').length;
+    const totalTasks = inProgressDesigns.length + pendingOrdersCount;
+    document.getElementById('homeInProgressCount').textContent = `${totalTasks} tarea${totalTasks === 1 ? '' : 's'}`;
     document.getElementById('uncollectedBadge').textContent = `${pendingClients.length} por cobrar`;
 
     const inProgressContainer = document.getElementById('homeInProgressList');
-    if (inProgressDesigns.length === 0) {
+    const combinedCards = [];
+
+    orders.filter(o => normalizeOrderStatus(o.status) !== 'entregado').forEach((o, i) => {
+        const stLabel = ORDER_STATUSES.find(s => s.id === normalizeOrderStatus(o.status))?.label || 'Por preparar';
+        const totalAmt = Number(o.totalPortions || 0) * Number(o.pricePerPortion || 0);
+        combinedCards.push(`
+            <div onclick="openTab('orders')" class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-[#80ffff]/30 border-l-4 border-l-[#80ffff] cursor-pointer">
+                <div class="min-w-0 pr-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/30 shrink-0">P#${i + 1}</span>
+                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(o.title)} <span class="text-[#b18afc] font-normal">(${o.totalPortions} porc.)</span></p>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(stLabel)} · Entrega: ${escapeHtml(o.deliveryDate || 'Sin fecha')}</p>
+                </div>
+                <span class="text-xs font-bold text-[#80ffff] shrink-0">${formatUSD(totalAmt)}</span>
+            </div>
+        `);
+    });
+
+    inProgressDesigns.forEach((t, i) => {
+        const cObj = Object.fromEntries(state.clients.map(c => [c.id, c]))[t.clientId];
+        const col = cObj ? getClientColor(cObj.color) : CLIENT_COLORS[0];
+        combinedCards.push(`
+            <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border}">
+                <div class="min-w-0 pr-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30 shrink-0">#${i + 1}</span>
+                        <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Pedido')}${t.qty > 1 ? ` <span class="text-[#80ffff] font-normal">x${t.qty}</span>` : ''}</p>
+                    </div>
+                    <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')} · ${t.date}</p>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-bold text-[#80ffff]">${formatUSD(t.amount)}</span>
+                    <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entregar</button>
+                </div>
+            </div>
+        `);
+    });
+
+    if (combinedCards.length === 0) {
         inProgressContainer.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-4 text-center text-xs text-slate-400">No hay pedidos en preparación.</div>`;
     } else {
-        const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c]));
-        inProgressContainer.innerHTML = inProgressDesigns.map((t, i) => {
-            const cObj = clientMap[t.clientId];
-            const col = cObj ? getClientColor(cObj.color) : CLIENT_COLORS[0];
-            return `
-                <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border}">
-                    <div class="min-w-0 pr-3">
-                        <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30 shrink-0">#${i + 1}</span>
-                            <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Pedido')}${t.qty > 1 ? ` <span class="text-[#80ffff] font-normal">x${t.qty}</span>` : ''}</p>
-                        </div>
-                        <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')} · ${t.date}</p>
-                    </div>
-                    <div class="flex items-center gap-2 shrink-0">
-                        <span class="text-xs font-bold text-[#80ffff]">${formatUSD(t.amount)}</span>
-                        <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entregar</button>
-                    </div>
-                </div>
-            `;
-        }).join('');
+        inProgressContainer.innerHTML = combinedCards.join('');
     }
 
     const container = document.getElementById('homePendingList');
@@ -367,7 +456,7 @@ function renderHome() {
                     <span class="w-2.5 h-2.5 rounded-full ${col.dot} shrink-0"></span>
                     <div class="min-w-0">
                         <p class="text-sm font-semibold text-white truncate">${escapeHtml(c.name)}</p>
-                        <p class="text-[11px] text-slate-400">Abonado: ${formatUSD(c.paid)} / Total: ${formatUSD(c.billed)}</p>
+                        <p class="text-[11px] text-slate-400">Porciones sin pagar: <strong class="text-[#80ffff]">${c.pendingPortions}</strong> · Abonado: ${formatUSD(c.paid)}</p>
                     </div>
                 </div>
                 <div class="text-right shrink-0">
@@ -378,6 +467,271 @@ function renderHome() {
         `;
     }).join('');
 }
+
+// --- Pestaña Pedidos por Porciones ---
+window.openOrderModal = function(presetDate) {
+    const cSelect = document.getElementById('orderClientSelect');
+    if (cSelect) {
+        cSelect.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+    }
+    const rSelect = document.getElementById('orderRecipeSelect');
+    if (rSelect) {
+        rSelect.innerHTML = `<option value="">Personalizado / Manual</option>` + state.recipes.map(r =>
+            `<option value="${r.id}" data-portions="${r.portions}" data-price="${r.pricePerPortion}">${escapeHtml(r.name)} (${r.portions} porc.)</option>`
+        ).join('');
+    }
+    document.getElementById('orderTitleInput').value = '';
+    document.getElementById('orderTotalPortionsInput').value = 12;
+    document.getElementById('orderPricePerPortionInput').value = '2.50';
+    document.getElementById('orderDeliveryDateInput').value = presetDate || selectedCalendarDate || new Date().toISOString().split('T')[0];
+    document.getElementById('orderStatusInput').value = 'por_preparar';
+    document.getElementById('orderSplitPortionsInput').value = 4;
+    draftOrderSplits = [];
+    renderOrderSplitsDraft();
+    document.getElementById('orderModal').classList.remove('hidden');
+};
+
+window.onOrderRecipeChange = function() {
+    const sel = document.getElementById('orderRecipeSelect');
+    const opt = sel?.options[sel.selectedIndex];
+    if (!opt || !opt.value) return;
+    const r = state.recipes.find(x => x.id === opt.value);
+    if (!r) return;
+    document.getElementById('orderTitleInput').value = r.name;
+    document.getElementById('orderTotalPortionsInput').value = Number(r.portions || 12);
+    document.getElementById('orderPricePerPortionInput').value = Number(r.pricePerPortion || 0).toFixed(2);
+    renderOrderSplitsDraft();
+};
+
+window.addOrderSplitDraft = function() {
+    const cSelect = document.getElementById('orderClientSelect');
+    const clientId = cSelect?.value;
+    const client = state.clients.find(c => c.id === clientId);
+    const total = Math.max(1, Number(document.getElementById('orderTotalPortionsInput').value || 1));
+    const portions = Math.max(1, Number(document.getElementById('orderSplitPortionsInput').value || 0));
+    if (!client || portions <= 0) return;
+
+    const used = draftOrderSplits.reduce((s, x) => s + Number(x.portions || 0), 0);
+    if (used + portions > total) {
+        showToast(`Solo quedan ${total - used} porciones por asignar`);
+        return;
+    }
+
+    const existing = draftOrderSplits.find(x => x.clientId === clientId);
+    if (existing) {
+        existing.portions += portions;
+    } else {
+        draftOrderSplits.push({
+            clientId: client.id,
+            clientName: client.name,
+            portions,
+            paid: false
+        });
+    }
+    renderOrderSplitsDraft();
+};
+
+window.removeOrderSplitDraft = function(idx) {
+    draftOrderSplits.splice(idx, 1);
+    renderOrderSplitsDraft();
+};
+
+function renderOrderSplitsDraft() {
+    const total = Math.max(1, Number(document.getElementById('orderTotalPortionsInput')?.value || 12));
+    const used = draftOrderSplits.reduce((s, x) => s + Number(x.portions || 0), 0);
+    const rem = Math.max(0, total - used);
+    const label = document.getElementById('orderRemainingPortionsLabel');
+    if (label) label.textContent = `Restantes por asignar: ${rem} / ${total}`;
+
+    const list = document.getElementById('orderSplitsDraftList');
+    if (!list) return;
+    if (!draftOrderSplits.length) {
+        list.innerHTML = `<p class="text-[11px] text-slate-400">Asigna qué clientes llevarán porciones de este pedido.</p>`;
+        return;
+    }
+    list.innerHTML = draftOrderSplits.map((s, idx) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl bg-[#0b2730] border border-slate-700/70 text-xs">
+            <span class="text-white font-medium">${escapeHtml(s.clientName)} · <strong class="text-[#80ffff]">${s.portions} porc.</strong></span>
+            <button type="button" onclick="removeOrderSplitDraft(${idx})" class="text-rose-400 font-bold px-1.5">×</button>
+        </div>
+    `).join('');
+}
+
+window.saveOrder = function(e) {
+    e.preventDefault();
+    const title = document.getElementById('orderTitleInput').value.trim();
+    const totalPortions = Math.max(1, Number(document.getElementById('orderTotalPortionsInput').value || 1));
+    const pricePerPortion = Math.max(0, Number(document.getElementById('orderPricePerPortionInput').value || 0));
+    const deliveryDate = document.getElementById('orderDeliveryDateInput').value || new Date().toISOString().split('T')[0];
+    const status = normalizeOrderStatus(document.getElementById('orderStatusInput').value);
+    if (!title) return;
+
+    state.orders.push({
+        id: 'ord_' + Date.now(),
+        title,
+        totalPortions,
+        pricePerPortion,
+        deliveryDate,
+        status,
+        splits: draftOrderSplits.map(s => ({ ...s, paid: Boolean(s.paid) })),
+        createdAt: new Date().toISOString()
+    });
+    saveState();
+    closeModal('orderModal');
+    renderAll();
+    showToast('Pedido guardado y sincronizado');
+};
+
+window.updateOrderStatus = function(orderId, nextStatus) {
+    const idx = state.orders.findIndex(o => o.id === orderId);
+    if (idx < 0) return;
+    state.orders[idx] = { ...state.orders[idx], status: normalizeOrderStatus(nextStatus) };
+    saveState();
+    renderAll();
+    showToast('Estado actualizado');
+};
+
+window.toggleOrderSplitPaid = function(orderId, splitIdx) {
+    const idx = state.orders.findIndex(o => o.id === orderId);
+    if (idx < 0) return;
+    const splits = (state.orders[idx].splits || []).map((s, i) => i === splitIdx ? { ...s, paid: !s.paid } : s);
+    state.orders[idx] = { ...state.orders[idx], splits };
+    saveState();
+    renderAll();
+    showToast('Estado de pago actualizado');
+};
+
+window.deleteOrder = function(orderId) {
+    state.orders = state.orders.filter(o => o.id !== orderId);
+    saveState();
+    renderAll();
+    showToast('Pedido eliminado');
+};
+
+window.renderOrdersTab = function() {
+    const container = document.getElementById('ordersList');
+    if (!container) return;
+    const statusFilter = document.getElementById('ordersStatusFilter')?.value || 'all';
+    const filtered = (state.orders || []).filter(o => {
+        if (statusFilter !== 'all' && normalizeOrderStatus(o.status) !== statusFilter) return false;
+        if (selectedCalendarDate && o.deliveryDate !== selectedCalendarDate) return false;
+        return true;
+    });
+
+    const badge = document.getElementById('ordersDateFilterBadge');
+    if (badge) {
+        if (selectedCalendarDate) {
+            badge.textContent = `Fecha: ${selectedCalendarDate} (limpiar)`;
+            badge.classList.remove('hidden');
+        } else {
+            badge.classList.add('hidden');
+        }
+    }
+
+    if (!filtered.length) {
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">No hay pedidos por porciones con este filtro.</div>`;
+        return;
+    }
+
+    container.innerHTML = filtered.map(o => {
+        const st = normalizeOrderStatus(o.status);
+        const pendingP = getOrderPendingPortions(o);
+        const splits = Array.isArray(o.splits) ? o.splits : [];
+        return `
+            <div class="rounded-2xl bg-[#0b2730] border border-slate-700/70 p-4 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <h3 class="text-sm font-bold text-white">${escapeHtml(o.title)}</h3>
+                        <p class="text-[11px] text-slate-400">Entrega: <strong class="text-[#80ffff]">${escapeHtml(o.deliveryDate || '-')}</strong> · ${o.totalPortions} porciones · ${formatUSD(o.pricePerPortion)}/porc.</p>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <select onchange="updateOrderStatus('${o.id}', this.value)" class="rounded-lg bg-[#05191f] border border-slate-700 px-2 py-1 text-[11px] text-white">
+                            ${ORDER_STATUSES.map(s => `<option value="${s.id}" ${st === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+                        </select>
+                        <button type="button" onclick="deleteOrder('${o.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-300 text-[11px] font-bold">×</button>
+                    </div>
+                </div>
+                <div class="space-y-1.5">
+                    ${splits.length ? splits.map((s, sIdx) => `
+                        <div class="flex items-center justify-between px-3 py-1.5 rounded-xl bg-[#05191f] border border-slate-800 text-xs">
+                            <span class="text-slate-200"><strong>${escapeHtml(s.clientName)}</strong> · ${s.portions} porc. (${formatUSD(Number(s.portions || 0) * Number(o.pricePerPortion || 0))})</span>
+                            <button type="button" onclick="toggleOrderSplitPaid('${o.id}', ${sIdx})" class="px-2 py-0.5 rounded-lg text-[10px] font-semibold border ${s.paid ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-[#b18afc]/15 text-[#b18afc] border-[#b18afc]/35'}">${s.paid ? 'Pagado' : 'Pendiente cobro'}</button>
+                        </div>
+                    `).join('') : `<p class="text-[11px] text-slate-500">Sin reparto de clientes.</p>`}
+                </div>
+                <p class="text-[11px] ${pendingP > 0 ? 'text-[#b18afc]' : 'text-emerald-300'} font-semibold">Porciones pendientes de cobro: ${pendingP}</p>
+            </div>
+        `;
+    }).join('');
+};
+
+window.clearCalendarDateFilter = function() {
+    selectedCalendarDate = null;
+    renderAll();
+};
+
+// --- Pestaña Calendario ---
+window.changeCalendarMonth = function(delta) {
+    calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + delta, 1);
+    renderCalendarTab();
+};
+
+window.renderCalendarTab = function() {
+    const grid = document.getElementById('calendarGrid');
+    if (!grid) return;
+
+    const year = calendarCursor.getFullYear();
+    const month = calendarCursor.getMonth();
+    const prefix = `${year}-${String(month + 1).padStart(2, '0')}`;
+
+    const labelEl = document.getElementById('calendarMonthLabel');
+    if (labelEl) {
+        labelEl.textContent = calendarCursor.toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
+    }
+
+    let estimatedSales = 0;
+    const pendingByDay = {};
+
+    (state.orders || []).forEach(o => {
+        if (o.deliveryDate && o.deliveryDate.startsWith(prefix)) {
+            const splits = Array.isArray(o.splits) ? o.splits : [];
+            const assignedPortions = splits.reduce((s, x) => s + Number(x.portions || 0), 0);
+            const base = assignedPortions > 0 ? assignedPortions : Number(o.totalPortions || 0);
+            estimatedSales += base * Number(o.pricePerPortion || 0);
+            if (normalizeOrderStatus(o.status) !== 'entregado') {
+                pendingByDay[o.deliveryDate] = (pendingByDay[o.deliveryDate] || 0) + 1;
+            }
+        }
+    });
+
+    const estEl = document.getElementById('calendarEstimatedSales');
+    if (estEl) estEl.textContent = formatUSD(estimatedSales);
+
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const cells = [];
+    for (let i = 0; i < firstDay; i++) {
+        cells.push(`<div class="h-14 rounded-xl bg-[#05191f]/30"></div>`);
+    }
+    for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${prefix}-${String(d).padStart(2, '0')}`;
+        const pending = pendingByDay[key] || 0;
+        const active = selectedCalendarDate === key ? 'ring-2 ring-[#80ffff]' : '';
+        cells.push(`
+            <button type="button" onclick="selectCalendarDay('${key}')" class="h-14 rounded-xl bg-[#0b2730] border ${pending ? 'border-[#b18afc]/60' : 'border-slate-800'} ${active} p-1.5 flex flex-col justify-between items-start text-left">
+                <span class="text-xs font-bold text-white">${d}</span>
+                ${pending ? `<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-[#b18afc]/20 text-[#b18afc]">${pending} pend.</span>` : `<span class="text-[10px] text-slate-500">0</span>`}
+            </button>
+        `);
+    }
+    grid.innerHTML = cells.join('');
+};
+
+window.selectCalendarDay = function(dateKey) {
+    selectedCalendarDate = selectedCalendarDate === dateKey ? null : dateKey;
+    openTab('orders');
+};
 
 window.renderClients = function() {
     const query = (document.getElementById('clientSearch').value || '').toLowerCase();
@@ -392,13 +746,13 @@ window.renderClients = function() {
     }
     container.innerHTML = list.map(c => {
         const col = getClientColor(c.color);
-        const isOwing = c.pending > 0.009;
+        const isOwing = c.pending > 0.009 || c.pendingPortions > 0;
         const badgeColor = isOwing ? 'text-[#b18afc] bg-[#b18afc]/15 border-[#b18afc]/35' : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20';
         return `
             <div onclick="openClientDetail('${c.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border} cursor-pointer">
                 <div class="min-w-0 pr-2">
                     <p class="text-sm font-semibold text-white truncate">${escapeHtml(c.name)}</p>
-                    <p class="text-[11px] text-slate-400 truncate">${escapeHtml(c.phone || 'Sin teléfono')}</p>
+                    <p class="text-[11px] text-slate-400 truncate">${escapeHtml(c.phone || 'Sin teléfono')}${c.pendingPortions ? ` · ${c.pendingPortions} porc. por cobrar` : ''}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <span class="px-2 py-1 rounded-xl text-[11px] font-semibold border ${badgeColor}">${isOwing ? 'Debe ' + formatUSD(c.pending) : 'Al día'}</span>
@@ -1060,6 +1414,7 @@ window.syncWithGoogleSheets = async function() {
                 clients: state.clients,
                 ingredients: state.ingredients,
                 recipes: state.recipes,
+                orders: state.orders,
                 transactions: state.transactions.map(t => ({
                     date: t.date,
                     clientName: clientMap[t.clientId] || 'Desconocido',

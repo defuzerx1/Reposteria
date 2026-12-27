@@ -98,6 +98,7 @@ export async function pushPastryToCloud(snapshot) {
     recipes: Array.isArray(snapshot.recipes) ? snapshot.recipes : [],
     products: Array.isArray(snapshot.products) ? snapshot.products : [],
     transactions: Array.isArray(snapshot.transactions) ? snapshot.transactions : [],
+    orders: Array.isArray(snapshot.orders) ? snapshot.orders : [],
     sheetsUrl: snapshot.sheetsUrl || "",
     updatedAt: serverTimestamp()
   };
