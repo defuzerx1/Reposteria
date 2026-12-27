@@ -46,7 +46,6 @@
 
         <!-- TAB 1: INICIO -->
         <section id="tab-home" class="tab-view space-y-5 fade-in">
-            <!-- Contadores de pedidos por porciones -->
             <div id="homeOrderCounters" class="grid grid-cols-2 gap-2.5">
                 <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/25 p-3">
                     <p class="text-[10px] uppercase tracking-wider text-slate-400">Pedidos por entregar</p>
@@ -59,7 +58,6 @@
                 </div>
             </div>
 
-            <!-- KPIs -->
             <div class="grid grid-cols-3 gap-2.5">
                 <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-3">
                     <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Entregado</p>
@@ -75,9 +73,8 @@
                 </div>
             </div>
 
-            <!-- Acciones rápidas -->
             <div class="grid grid-cols-2 gap-2.5">
-                <button type="button" onclick="openDebtModal()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#b18afc] text-[#05191f] font-bold text-sm shadow-lg shadow-[#b18afc]/20 active:scale-[0.98] transition">
+                <button type="button" onclick="openOrderModal()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#b18afc] text-[#05191f] font-bold text-sm shadow-lg shadow-[#b18afc]/20 active:scale-[0.98] transition">
                     <span>+ Nuevo Pedido</span>
                 </button>
                 <button type="button" onclick="openPaymentModal()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#80ffff] text-[#05191f] font-bold text-sm shadow-lg shadow-[#80ffff]/15 active:scale-[0.98] transition">
@@ -85,16 +82,14 @@
                 </button>
             </div>
 
-            <!-- Horno / Pedidos en proceso -->
             <div id="homeInProgressSection" class="space-y-2.5">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#80ffff]">Horno / En preparación</h2>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#80ffff]">Horno / Por realizar</h2>
                     <span id="homeInProgressCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30">0 tareas</span>
                 </div>
                 <div id="homeInProgressList" class="space-y-2"></div>
             </div>
 
-            <!-- Clientes con saldo pendiente -->
             <div class="space-y-2.5">
                 <div class="flex items-center justify-between">
                     <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Cuentas pendientes</h2>
@@ -159,7 +154,7 @@
             <div id="historyList" class="space-y-2"></div>
         </section>
 
-        <!-- TAB 4: RECETAS (reemplaza Productos) -->
+        <!-- TAB 4: RECETAS -->
         <section id="tab-recipes" class="tab-view hidden space-y-5 fade-in">
             <div class="flex items-start justify-between gap-3">
                 <div>
@@ -176,29 +171,43 @@
             <div class="flex items-start justify-between gap-3">
                 <div>
                     <h2 class="text-base font-bold text-white leading-tight">Inventario de Insumos</h2>
-                    <p class="text-[11px] text-slate-400 mt-0.5">Materias primas vinculadas a tus recetas</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Stock disponible, presentación y alertas de compra</p>
                 </div>
                 <button type="button" onclick="openIngredientModal()" class="px-3.5 py-2 rounded-full bg-[#b18afc] text-[#05191f] text-xs font-bold shrink-0 hover:opacity-90 transition">+ Insumo</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">Insumos con stock bajo</p>
+                    <p id="lowStockCount" class="text-lg font-bold text-amber-300">0</p>
+                </div>
+                <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-[10px] uppercase tracking-wider text-slate-400">Lista de compras</p>
+                        <p id="shoppingListCount" class="text-lg font-bold text-[#80ffff]">0 items</p>
+                    </div>
+                    <button type="button" onclick="openShoppingListModal()" class="px-2.5 py-1.5 rounded-lg bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/35 text-[11px] font-bold">Ver</button>
+                </div>
             </div>
 
             <input id="ingredientSearch" type="text" oninput="renderIngredients()" placeholder="Buscar insumo..." class="w-full rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
 
             <div id="ingredientsList" class="space-y-2"></div>
 
+            <!-- Sincronización Firebase y Respaldo Local (sin Google Sheets) -->
             <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-4 space-y-3 mt-4">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-[#b18afc]">Sincronización y Respaldo</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#b18afc]">Sincronización Firebase y Respaldo</h3>
                 <p id="authUserEmail" class="text-[11px] text-amber-300 text-center">No has iniciado sesión (solo guardado local)</p>
-                <p id="firebaseSyncStatus" class="text-[11px] text-slate-400 text-center">Inicia sesión para sincronizar con Firebase</p>
-                <button id="authPanelBtn" type="button" onclick="openAuthModal()" class="w-full py-2 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">Iniciar sesión para sincronizar</button>
+                <p id="firebaseSyncStatus" class="text-[11px] text-slate-400 text-center">Configura Firebase para sincronizar en la nube</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="authPanelBtn" type="button" onclick="openAuthModal()" class="py-2 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">Iniciar sesión</button>
+                    <button type="button" onclick="openFirebaseConfigModal()" class="py-2 rounded-xl bg-[#05191f] text-[#80ffff] border border-[#80ffff]/35 text-xs font-bold">Configurar Firebase</button>
+                </div>
 
                 <div class="h-px bg-slate-800 my-1"></div>
 
-                <div class="flex gap-2">
-                    <input id="sheetsUrlInput" type="url" placeholder="URL de Apps Script (opcional)" class="flex-1 rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#80ffff]">
-                    <button type="button" onclick="saveSheetsUrl()" class="px-3 py-2 rounded-xl bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-xs font-semibold">Guardar</button>
-                </div>
                 <div class="grid grid-cols-2 gap-2">
-                    <button id="btnSyncNow" type="button" onclick="syncWithGoogleSheets()" class="py-2.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/40 text-xs font-bold">Sincronizar Sheets</button>
+                    <button type="button" onclick="forceFirebaseSync()" class="py-2.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/40 text-xs font-bold">Forzar nube</button>
                     <button type="button" onclick="exportToCSV()" class="py-2.5 rounded-xl bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/35 text-xs font-bold">Exportar CSV</button>
                 </div>
                 <p id="syncStatus" class="hidden text-[11px] text-center"></p>
@@ -211,13 +220,14 @@
                 <h2 class="text-base font-bold text-white">Pedidos por porciones</h2>
                 <div class="flex items-center gap-2">
                     <button type="button" id="ordersDateFilterBadge" onclick="clearCalendarDateFilter()" class="hidden px-2.5 py-1 rounded-full text-[11px] bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/30"></button>
+                    <button type="button" onclick="openShoppingListModal()" class="px-2.5 py-1.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/35 text-xs font-bold">Compras</button>
                     <button type="button" onclick="openOrderModal()" class="px-3 py-1.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Pedido</button>
                 </div>
             </div>
             <select id="ordersStatusFilter" onchange="renderOrdersTab()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
                 <option value="all">Todos los estados</option>
-                <option value="por_preparar">Por preparar</option>
-                <option value="listo_retirar">Listo de retirar</option>
+                <option value="por_realizar">Por realizar</option>
+                <option value="realizado">Realizado</option>
                 <option value="entregado">Entregado</option>
             </select>
             <div id="ordersList" class="space-y-2.5"></div>
@@ -240,39 +250,89 @@
                 <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
             </div>
             <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+            <div id="calendarSelectedDayOrders" class="space-y-2 pt-1"></div>
         </section>
     </main>
 
     <!-- Bottom Navigation -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#05191f]/95 backdrop-blur-md border-t border-[#b18afc]/25 nav-safe">
         <div class="max-w-xl mx-auto grid grid-cols-7 h-16">
-            <button id="nav-home" type="button" onclick="openTab('home')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#80ffff] text-[11px] font-semibold">
+            <button id="nav-home" type="button" onclick="openTab('home')" class="nav-btn flex flex-col items-center justify-center gap-1 text-[#80ffff] text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+                </svg>
                 <span>Inicio</span>
             </button>
-            <button id="nav-orders" type="button" onclick="openTab('orders')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-orders" type="button" onclick="openTab('orders')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                    <rect x="9" y="3" width="6" height="4" rx="1"/>
+                    <path d="M9 12h6M9 16h4"/>
+                </svg>
                 <span>Pedidos</span>
             </button>
-            <button id="nav-calendar" type="button" onclick="openTab('calendar')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-calendar" type="button" onclick="openTab('calendar')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="18" rx="2"/>
+                    <path d="M16 2v4M8 2v4M3 10h18"/>
+                </svg>
                 <span>Calendario</span>
             </button>
-            <button id="nav-clients" type="button" onclick="openTab('clients')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-clients" type="button" onclick="openTab('clients')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
                 <span>Clientes</span>
             </button>
-            <button id="nav-history" type="button" onclick="openTab('history')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-history" type="button" onclick="openTab('history')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                    <path d="M3 3v5h5M12 7v5l4 2"/>
+                </svg>
                 <span>Historial</span>
             </button>
-            <button id="nav-recipes" type="button" onclick="openTab('recipes')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-recipes" type="button" onclick="openTab('recipes')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    <path d="M8 7h8M8 11h6"/>
+                </svg>
                 <span>Recetas</span>
             </button>
-            <button id="nav-ingredients" type="button" onclick="openTab('ingredients')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+            <button id="nav-ingredients" type="button" onclick="openTab('ingredients')" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400 text-[10px] font-semibold">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="m7.5 4.27 9 5.15"/>
+                    <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/>
+                    <path d="m3.3 7 8.7 5 8.7-5M12 22V12"/>
+                </svg>
                 <span>Insumos</span>
             </button>
         </div>
     </nav>
 
-    <!-- Modal: Pedido separado en porciones por cliente -->
+    <!-- Modal: Configuración Firebase -->
+    <div id="firebaseConfigModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#80ffff]/40 p-5 space-y-3 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-white">Configuración de Firebase</h3>
+                <button type="button" onclick="closeModal('firebaseConfigModal')" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-[11px] text-slate-400">Pega el objeto JSON o los campos de tu proyecto Firebase (Auth + Firestore). Se guarda en este dispositivo.</p>
+            <form onsubmit="saveFirebaseConfigFromModal(event)" class="space-y-2.5">
+                <textarea id="firebaseConfigJsonInput" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}' class="w-full rounded-xl bg-[#05191f] border border-slate-700 p-3 text-xs text-[#80ffff] font-mono focus:outline-none focus:border-[#80ffff]"></textarea>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="clearFirebaseConfig()" class="py-2 rounded-xl bg-[#05191f] text-rose-300 border border-rose-500/30 text-xs font-semibold">Borrar config</button>
+                    <button type="submit" class="py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Guardar y conectar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Pedido por porciones -->
     <div id="orderModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
-        <form onsubmit="saveOrder(event)" class="w-full max-w-md rounded-2xl bg-[#05191f] border border-[#80ffff]/30 p-4 space-y-3 slide-up">
+        <form onsubmit="saveOrder(event)" class="w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl bg-[#05191f] border border-[#80ffff]/30 p-4 space-y-3 slide-up">
             <div class="flex items-center justify-between">
                 <h3 class="text-sm font-bold text-white">Nuevo pedido por porciones</h3>
                 <button type="button" onclick="closeModal('orderModal')" class="text-slate-400">✕</button>
@@ -280,16 +340,28 @@
             <select id="orderRecipeSelect" onchange="onOrderRecipeChange()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white"></select>
             <input id="orderTitleInput" type="text" required placeholder="Ej. Torta Tres Leches" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
             <div class="grid grid-cols-2 gap-2">
-                <input id="orderTotalPortionsInput" type="number" min="1" value="12" oninput="renderOrderSplitsDraft()" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
-                <input id="orderPricePerPortionInput" type="number" step="0.01" min="0" value="2.50" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Porciones totales</label>
+                    <input id="orderTotalPortionsInput" type="number" min="1" value="12" oninput="renderOrderSplitsDraft(); evaluateOrderStockRequirements();" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Precio / porción (USD)</label>
+                    <input id="orderPricePerPortionInput" type="number" step="0.01" min="0" value="2.50" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                </div>
             </div>
             <div class="grid grid-cols-2 gap-2">
-                <input id="orderDeliveryDateInput" type="date" required class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
-                <select id="orderStatusInput" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
-                    <option value="por_preparar">Por preparar</option>
-                    <option value="listo_retirar">Listo de retirar</option>
-                    <option value="entregado">Entregado</option>
-                </select>
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Fecha de entrega</label>
+                    <input id="orderDeliveryDateInput" type="date" required class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-400 mb-1">Estado del pedido</label>
+                    <select id="orderStatusInput" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
+                        <option value="por_realizar">Por realizar</option>
+                        <option value="realizado">Realizado</option>
+                        <option value="entregado">Entregado</option>
+                    </select>
+                </div>
             </div>
             <div class="rounded-xl bg-[#05191f] border border-[#b18afc]/25 p-2.5 space-y-2">
                 <div class="flex items-center justify-between text-[11px]">
@@ -303,8 +375,49 @@
                 </div>
                 <div id="orderSplitsDraftList" class="space-y-1"></div>
             </div>
+            <div id="orderStockPanel" class="rounded-xl bg-[#0b2730] border border-amber-400/30 p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <p class="text-[11px] font-bold text-amber-300">Verificación de stock e insumos</p>
+                    <span id="orderStockBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300">Stock OK</span>
+                </div>
+                <div id="orderStockBreakdown" class="space-y-1 text-[11px] text-slate-300"></div>
+                <div id="orderPurchaseOrderBox" class="hidden pt-2 border-t border-slate-700 space-y-1.5">
+                    <p class="text-[11px] font-bold text-[#80ffff]">Orden de compra sugerida (por presentación)</p>
+                    <div id="orderPurchaseOrderList" class="space-y-1 text-[11px]"></div>
+                    <label class="flex items-center gap-2 pt-1 text-[11px] text-slate-200 cursor-pointer">
+                        <input id="autoCreatePurchaseOrderCheckbox" type="checkbox" checked class="rounded border-slate-600 bg-[#05191f] text-[#80ffff]">
+                        <span>Guardar faltantes en la lista de compras</span>
+                    </label>
+                </div>
+                <label class="flex items-center gap-2 pt-1 text-[11px] text-slate-200 cursor-pointer">
+                    <input id="deductStockOnSaveCheckbox" type="checkbox" checked class="rounded border-slate-600 bg-[#05191f] text-[#80ffff]">
+                    <span>Descontar insumos disponibles del stock al guardar</span>
+                </label>
+            </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Guardar pedido</button>
         </form>
+    </div>
+
+    <!-- Modal: Lista de compras -->
+    <div id="shoppingListModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#80ffff]/35 p-5 space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-bold text-white">Orden de compra de insumos</h3>
+                    <p class="text-[11px] text-slate-400">Calculada según presentación y faltantes</p>
+                </div>
+                <button type="button" onclick="closeModal('shoppingListModal')" class="text-slate-400 hover:text-white">✕</button>
+            </div>
+            <div id="shoppingListItems" class="space-y-2 text-xs"></div>
+            <div class="rounded-xl bg-[#05191f] border border-slate-800 p-3 flex items-center justify-between">
+                <span class="text-xs text-slate-400">Total estimado compra</span>
+                <span id="shoppingListTotalCost" class="text-sm font-bold text-[#80ffff]">$0.00</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="clearShoppingList()" class="py-2 rounded-xl bg-[#05191f] text-slate-300 border border-slate-700 text-xs font-semibold">Limpiar lista</button>
+                <button type="button" onclick="applyShoppingListToStock()" class="py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Ingresar al stock</button>
+            </div>
+        </div>
     </div>
 
     <!-- Modal: Cliente -->
@@ -325,53 +438,7 @@
                     <label class="block text-xs text-slate-300 mb-1">Teléfono</label>
                     <input id="clientPhoneInput" type="text" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1.5">Color distintivo</label>
-                    <div id="clientColorPicker" class="grid grid-cols-6 gap-2"></div>
-                </div>
                 <button id="clientSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Crear Cliente</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal: Pedido / Cuenta -->
-    <div id="debtModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#b18afc]/35 p-5 space-y-4 slide-up">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Registrar Pedido</h3>
-                <button type="button" onclick="closeModal('debtModal')" class="text-slate-400 hover:text-white">✕</button>
-            </div>
-            <form onsubmit="saveDebt(event)" class="space-y-3">
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1">Cliente</label>
-                    <select id="debtClientSelect" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white"></select>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1">Receta / Producto</label>
-                    <select id="debtProductSelect" onchange="updateDebtPrice()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white"></select>
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-xs text-slate-300 mb-1">Cantidad (porc.)</label>
-                        <input id="debtQty" type="number" min="1" value="1" oninput="updateDebtPrice()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-300 mb-1">Total USD</label>
-                        <input id="debtTotal" type="number" step="0.01" min="0" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#80ffff] font-bold">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1">Estado</label>
-                    <select id="debtStatus" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                        <option value="in_progress">En preparación</option>
-                        <option value="completed">Entregado</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1">Nota (ej. tamaño 45 cm, sin pasas)</label>
-                    <input id="debtNote" type="text" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Guardar Pedido</button>
             </form>
         </div>
     </div>
@@ -408,12 +475,12 @@
                 <input id="ingredientIdInput" type="hidden">
                 <div>
                     <label class="block text-xs text-slate-300 mb-1">Nombre de materia prima</label>
-                    <input id="ingredientNameInput" type="text" required placeholder="Ej. Harina de trigo, Azúcar, Aceitunas" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                    <input id="ingredientNameInput" type="text" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
                 <div class="grid grid-cols-3 gap-2">
                     <div class="col-span-2">
                         <label class="block text-xs text-slate-300 mb-1">Presentación (cantidad)</label>
-                        <input id="ingredientAmountInput" type="number" step="any" min="0.01" required placeholder="Ej. 1000" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                        <input id="ingredientAmountInput" type="number" step="any" min="0.01" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                     </div>
                     <div>
                         <label class="block text-xs text-slate-300 mb-1">Unidad</label>
@@ -424,139 +491,22 @@
                         </select>
                     </div>
                 </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Stock disponible</label>
+                        <input id="ingredientStockInput" type="number" step="any" min="0" value="0" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-emerald-300 font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-300 mb-1">Alerta stock mínimo</label>
+                        <input id="ingredientMinStockInput" type="number" step="any" min="0" value="0" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-amber-300">
+                    </div>
+                </div>
                 <div>
                     <label class="block text-xs text-slate-300 mb-1">Precio del empaque (USD)</label>
-                    <input id="ingredientPriceInput" type="number" step="0.01" min="0" required placeholder="Ej. 1.50" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#80ffff] font-bold">
+                    <input id="ingredientPriceInput" type="number" step="0.01" min="0" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#80ffff] font-bold">
                 </div>
                 <button type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Guardar Insumo</button>
             </form>
-        </div>
-    </div>
-
-    <!-- Modal: Receta (con Pasos e Insumos repetibles) -->
-    <div id="recipeModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-2">
-        <div class="w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#e8d58f]/35 p-5 space-y-4 slide-up">
-            <div class="flex items-center justify-between sticky top-0 bg-[#0b2730] pb-2 border-b border-slate-800 z-10">
-                <h3 id="recipeModalTitle" class="text-base font-bold text-white">Nueva Receta</h3>
-                <button type="button" onclick="closeModal('recipeModal')" class="text-slate-400 hover:text-white">✕</button>
-            </div>
-            <form onsubmit="saveRecipe(event)" class="space-y-4">
-                <input id="recipeIdInput" type="hidden">
-                <div>
-                    <label class="block text-xs text-slate-300 mb-1">Nombre de la receta</label>
-                    <input id="recipeNameInput" type="text" required placeholder="Ej. Pan de Jamón Grande, Torta Tres Leches" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                </div>
-                <div class="grid grid-cols-2 gap-2.5">
-                    <div>
-                        <label class="block text-xs text-slate-300 mb-1">Porciones por tanda</label>
-                        <input id="recipePortionsInput" type="number" step="1" min="1" value="1" required oninput="updateRecipeModalLiveCost()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                    </div>
-                    <div>
-                        <label class="block text-xs text-slate-300 mb-1">Precio venta / porc. (USD)</label>
-                        <input id="recipePriceInput" type="number" step="0.01" min="0" value="0" required oninput="updateRecipeModalLiveCost()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#e8d58f] font-bold">
-                    </div>
-                </div>
-
-                <!-- Pasos de la receta -->
-                <div class="space-y-3">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-[#80ffff]">Pasos e ingredientes</h4>
-                        <button type="button" onclick="addRecipeStepToDraft()" class="px-2.5 py-1 rounded-lg bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/35 text-[11px] font-bold">+ Añadir paso</button>
-                    </div>
-                    <p class="text-[10px] text-slate-400">Puedes repetir un mismo insumo en diferentes pasos con medidas distintas (ej. Azúcar en <em>Masa</em> y Azúcar en <em>Decoración</em>).</p>
-                    <div id="recipeStepsEditor" class="space-y-3"></div>
-                </div>
-
-                <!-- Resumen costo en vivo -->
-                <div class="rounded-xl bg-[#05191f] border border-slate-800 p-3 flex items-center justify-between">
-                    <div>
-                        <p class="text-[10px] text-slate-400">Costo total tanda</p>
-                        <p id="recipeLiveBatchCost" class="text-sm font-bold text-[#e8d58f]">$0.00</p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-[10px] text-slate-400">Costo / porción</p>
-                        <p id="recipeLiveUnitCost" class="text-sm font-bold text-[#80ffff]">$0.00</p>
-                    </div>
-                </div>
-
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#e8d58f] text-[#05191f] font-bold text-sm">Guardar Receta</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Modal: Calcular tanda -->
-    <div id="batchCalcModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-        <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#80ffff]/35 p-5 space-y-4 slide-up">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 id="batchCalcTitle" class="text-base font-bold text-white">Calcular tanda</h3>
-                    <p id="batchCalcSubtitle" class="text-[11px] text-slate-400"></p>
-                </div>
-                <button type="button" onclick="closeModal('batchCalcModal')" class="text-slate-400 hover:text-white">✕</button>
-            </div>
-
-            <div class="flex items-center justify-between gap-3 rounded-xl bg-[#05191f] p-3 border border-slate-800">
-                <label class="text-xs font-semibold text-slate-300">Porciones a preparar:</label>
-                <input id="batchCalcPortions" type="number" min="1" step="1" value="2" oninput="renderBatchCalcResults()" class="w-24 rounded-lg bg-[#0b2730] border border-[#80ffff]/40 px-2.5 py-1.5 text-center text-sm font-bold text-[#80ffff]">
-            </div>
-
-            <div id="batchCalcSummary" class="grid grid-cols-2 gap-2 text-center"></div>
-
-            <div id="batchCalcBody" class="space-y-3"></div>
-        </div>
-    </div>
-
-    <!-- Modal: Detalle Cliente -->
-    <div id="clientDetailModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-        <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#80ffff]/30 p-5 space-y-4 slide-up">
-            <div class="flex items-start justify-between gap-2">
-                <div class="flex items-center gap-2.5 min-w-0">
-                    <span id="detailClientColorDot" class="w-3.5 h-3.5 rounded-full bg-[#b18afc] shrink-0"></span>
-                    <div class="min-w-0">
-                        <h3 id="detailClientName" class="text-base font-bold text-white truncate">Cliente</h3>
-                        <p id="detailClientPhone" class="text-xs text-slate-400"></p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button id="detailEditClientBtn" type="button" class="px-2 py-1 rounded-lg bg-[#05191f] text-xs text-[#80ffff]">Editar</button>
-                    <button id="detailDeleteClientBtn" type="button" class="px-2 py-1 rounded-lg bg-rose-500/15 text-xs text-rose-300">Borrar</button>
-                    <button type="button" onclick="closeModal('clientDetailModal')" class="px-2 py-1 text-slate-400 hover:text-white">✕</button>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-3 gap-2 text-center">
-                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
-                    <p class="text-[10px] text-slate-400">Pedidos</p>
-                    <p id="detailBilled" class="text-sm font-bold text-[#80ffff]">$0.00</p>
-                </div>
-                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
-                    <p class="text-[10px] text-slate-400">Abonado</p>
-                    <p id="detailPaid" class="text-sm font-bold text-emerald-300">$0.00</p>
-                </div>
-                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
-                    <p class="text-[10px] text-slate-400">Pendiente</p>
-                    <p id="detailPending" class="text-sm font-bold text-[#b18afc]">$0.00</p>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-                <button id="detailAddDebtBtn" type="button" class="py-2 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">+ Pedido</button>
-                <button id="detailAddPaymentBtn" type="button" class="py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Abono</button>
-            </div>
-
-            <div id="detailTransactionsList" class="space-y-2"></div>
-        </div>
-    </div>
-
-    <!-- Modal: Confirmación Borrar -->
-    <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-        <div class="w-full max-w-sm rounded-2xl bg-[#0b2730] border border-rose-500/40 p-5 space-y-4">
-            <h3 id="confirmDeleteTitle" class="text-base font-bold text-white">Confirmar</h3>
-            <p id="confirmDeleteMessage" class="text-xs text-slate-300"></p>
-            <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="closeModal('confirmDeleteModal')" class="py-2 rounded-xl bg-[#05191f] text-slate-300 text-xs font-semibold">Cancelar</button>
-                <button id="confirmDeleteActionBtn" type="button" class="py-2 rounded-xl bg-rose-500 text-white text-xs font-bold">Eliminar</button>
-            </div>
         </div>
     </div>
 
@@ -568,30 +518,18 @@
                 <button type="button" onclick="closeModal('loginModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
             <p class="text-xs text-slate-300">Autentícate para activar la sincronización en tiempo real de <strong>Pastry App</strong> con Firebase.</p>
-
             <button type="button" onclick="handleGoogleLogin()" class="w-full py-2.5 rounded-xl bg-white text-slate-900 font-bold text-sm hover:opacity-90 transition">
                 Continuar con Google
             </button>
-
-            <div class="flex items-center gap-2 text-[10px] text-slate-500">
-                <span class="h-px flex-1 bg-slate-700"></span>
-                <span>O con correo</span>
-                <span class="h-px flex-1 bg-slate-700"></span>
-            </div>
-
             <form onsubmit="handleEmailLogin(event)" class="space-y-2.5">
                 <input id="loginEmailInput" type="email" required placeholder="tu-correo@gmail.com" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 <input id="loginPasswordInput" type="password" required placeholder="Contraseña" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] font-bold text-sm">
-                    Entrar con correo
-                </button>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] font-bold text-sm">Entrar con correo</button>
             </form>
-
             <p id="loginErrorMsg" class="hidden text-xs text-rose-400 text-center"></p>
         </div>
     </div>
 
-    <!-- Toast -->
     <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#b18afc] text-[#05191f] text-xs font-bold shadow-xl"></div>
 
     <script src="./app.js"></script>
