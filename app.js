@@ -631,11 +631,9 @@ window.deleteProduct = function(id) {
 
 window.exportToCSV = function() {
     const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c.name]));
-    let csv = 'Fecha,Cliente,Tipo,Producto,Cantidad,Monto USD,Nota
-';
+    let csv = 'Fecha,Cliente,Tipo,Producto,Cantidad,Monto USD,Nota\n';
     state.transactions.forEach(t => {
-        csv += [t.date, `"${(clientMap[t.clientId] || '').replace(/"/g, '""')}"`, t.type === 'debt' ? 'Pedido' : 'Abono', `"${(t.title || '').replace(/"/g, '""')}"`, t.qty || 1, Number(t.amount || 0).toFixed(2), `"${(t.note || '').replace(/"/g, '""')}"`].join(',') + '
-';
+        csv += [t.date, `"${(clientMap[t.clientId] || '').replace(/"/g, '""')}"`, t.type === 'debt' ? 'Pedido' : 'Abono', `"${(t.title || '').replace(/"/g, '""')}"`, t.qty || 1, Number(t.amount || 0).toFixed(2), `"${(t.note || '').replace(/"/g, '""')}"`].join(',') + '\n';
     });
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
