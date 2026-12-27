@@ -1,24 +1,24 @@
-const STORAGE_KEY = 'registro_disenos_v2';
+const STORAGE_KEY = 'pastry_app_registro_v1';
 
 const CLIENT_COLORS = [
-    { id: 'cyan', label: 'Cian', dot: 'bg-cyan-400', ring: 'ring-cyan-500/30', border: 'border-l-cyan-400', bg: 'bg-cyan-500/15', text: 'text-cyan-400' },
+    { id: 'violet', label: 'Lila', dot: 'bg-[#b18afc]', ring: 'ring-[#b18afc]/35', border: 'border-l-[#b18afc]', bg: 'bg-[#b18afc]/15', text: 'text-[#b18afc]' },
+    { id: 'aqua', label: 'Aqua', dot: 'bg-[#80ffff]', ring: 'ring-[#80ffff]/35', border: 'border-l-[#80ffff]', bg: 'bg-[#80ffff]/15', text: 'text-[#80ffff]' },
     { id: 'emerald', label: 'Esmeralda', dot: 'bg-emerald-400', ring: 'ring-emerald-500/30', border: 'border-l-emerald-400', bg: 'bg-emerald-500/15', text: 'text-emerald-400' },
     { id: 'amber', label: 'Ámbar', dot: 'bg-amber-400', ring: 'ring-amber-500/30', border: 'border-l-amber-400', bg: 'bg-amber-500/15', text: 'text-amber-400' },
     { id: 'rose', label: 'Rosa', dot: 'bg-rose-400', ring: 'ring-rose-500/30', border: 'border-l-rose-400', bg: 'bg-rose-500/15', text: 'text-rose-400' },
-    { id: 'violet', label: 'Violeta', dot: 'bg-violet-400', ring: 'ring-violet-500/30', border: 'border-l-violet-400', bg: 'bg-violet-500/15', text: 'text-violet-400' },
-    { id: 'blue', label: 'Azul', dot: 'bg-blue-400', ring: 'ring-blue-500/30', border: 'border-l-blue-400', bg: 'bg-blue-500/15', text: 'text-blue-400' }
+    { id: 'sky', label: 'Celeste', dot: 'bg-sky-400', ring: 'ring-sky-500/30', border: 'border-l-sky-400', bg: 'bg-sky-500/15', text: 'text-sky-400' }
 ];
 
 const DEFAULT_PRODUCTS = [
-    { id: 'p1', name: 'Flyer Promocional', category: 'Redes Sociales', price: 10 },
-    { id: 'p2', name: 'Diseño Full Sublimación', category: 'Textil', price: 15 },
-    { id: 'p3', name: 'Diseño para DTF', category: 'Textil', price: 8 },
-    { id: 'p4', name: 'Diseño de Logo / Identidad', category: 'Branding', price: 35 },
-    { id: 'p5', name: 'Banner / Gran Formato', category: 'Impresión', price: 12 }
+    { id: 'p1', name: 'Pan de Jamón (45 cm)', category: 'Bolsas / Salados', price: 14 },
+    { id: 'p2', name: 'Pan de Jamón (30 cm)', category: 'Bolsas / Salados', price: 10 },
+    { id: 'p3', name: 'Torta Tres Leches', category: 'Tortas', price: 22 },
+    { id: 'p4', name: 'Quesillo Casero', category: 'Postres', price: 12 },
+    { id: 'p5', name: 'Suspiros (Docena)', category: 'Dulces', price: 5 }
 ];
 
 const DEFAULT_CLIENTS = [
-    { id: 'c1', name: 'Cliente Ejemplo', phone: '0414-0000000', color: 'cyan' }
+    { id: 'c1', name: 'Cliente Mostrador', phone: '0414-0000000', color: 'violet' }
 ];
 
 const DEFAULT_TRANSACTIONS = [
@@ -27,10 +27,11 @@ const DEFAULT_TRANSACTIONS = [
         date: new Date().toISOString().split('T')[0],
         clientId: 'c1',
         type: 'debt',
-        title: 'Flyer Promocional',
+        status: 'completed',
+        title: 'Pan de Jamón (45 cm)',
         qty: 1,
-        amount: 10,
-        note: 'Diseño inicial de ejemplo'
+        amount: 14,
+        note: 'Pedido inicial de ejemplo'
     }
 ];
 
@@ -44,27 +45,19 @@ let state = {
     historyWeekOffset: 0
 };
 let activeClientDetailId = null;
-let pendingDelete = null; // { type: 'client' | 'transaction', id: string }
+let pendingDelete = null;
 
 function getClientColor(colorId) {
     return CLIENT_COLORS.find(c => c.id === colorId) || CLIENT_COLORS[0];
 }
 
 function safeStorageGet() {
-    try {
-        return window.localStorage.getItem(STORAGE_KEY);
-    } catch (e) {
-        return memoryStore;
-    }
+    try { return window.localStorage.getItem(STORAGE_KEY); } catch (e) { return memoryStore; }
 }
 
 function safeStorageSet(val) {
     memoryStore = val;
-    try {
-        window.localStorage.setItem(STORAGE_KEY, val);
-    } catch (e) {
-        // Fallback silencioso en memoria
-    }
+    try { window.localStorage.setItem(STORAGE_KEY, val); } catch (e) {}
 }
 
 function loadState() {
@@ -91,40 +84,12 @@ function loadState() {
     if (urlInput) urlInput.value = state.sheetsUrl;
 }
 
-let _firebaseSyncTimer = null;
-
 function getStateSnapshot() {
-    return {
-        clients: state.clients,
-        products: state.products,
-        transactions: state.transactions,
-        sheetsUrl: state.sheetsUrl
-    };
-}
-
-window.getAppStateSnapshot = getStateSnapshot;
-
-window.applyRemoteState = function(remoteData) {
-    if (!remoteData || typeof remoteData !== 'object') return;
-    if (Array.isArray(remoteData.clients)) state.clients = remoteData.clients;
-    if (Array.isArray(remoteData.products)) state.products = remoteData.products;
-    if (Array.isArray(remoteData.transactions)) state.transactions = remoteData.transactions;
-    safeStorageSet(JSON.stringify(getStateSnapshot()));
-    renderAll();
-};
-
-function scheduleFirebaseSync() {
-    clearTimeout(_firebaseSyncTimer);
-    _firebaseSyncTimer = setTimeout(() => {
-        if (typeof window.syncWithFirebase === 'function') {
-            window.syncWithFirebase();
-        }
-    }, 600);
+    return { clients: state.clients, products: state.products, transactions: state.transactions, sheetsUrl: state.sheetsUrl };
 }
 
 function saveState() {
     safeStorageSet(JSON.stringify(getStateSnapshot()));
-    scheduleFirebaseSync();
 }
 
 function formatUSD(num) {
@@ -132,9 +97,7 @@ function formatUSD(num) {
 }
 
 function escapeHtml(str) {
-    return String(str || '').replace(/[&<>"']/g, m => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[m]));
+    return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
 function showToast(msg) {
@@ -172,28 +135,25 @@ function getClientStats(clientId) {
     return { billed, paid, inProgress, pending: billed - paid };
 }
 
-// Modales
 window.closeModal = function(modalId) {
     const el = document.getElementById(modalId);
     if (el) el.classList.add('hidden');
 };
 
-// Navegación
 window.openTab = function(tabName) {
     document.querySelectorAll('.tab-view').forEach(s => s.classList.add('hidden'));
     const target = document.getElementById('tab-' + tabName);
     if (target) target.classList.remove('hidden');
 
     document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.remove('text-cyan-400');
+        btn.classList.remove('text-[#80ffff]');
         btn.classList.add('text-slate-400');
     });
     const activeBtn = document.getElementById('nav-' + tabName);
     if (activeBtn) {
-        activeBtn.classList.add('text-cyan-400');
+        activeBtn.classList.add('text-[#80ffff]');
         activeBtn.classList.remove('text-slate-400');
     }
-
     renderAll();
 };
 
@@ -204,10 +164,27 @@ function renderAll() {
     renderHistory();
 }
 
-window.scrollToInProgressDesigns = function() {
-    const section = document.getElementById('homeInProgressSection');
-    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
+function parseDateLocal(dateStr) {
+    const parts = String(dateStr || '').split('-').map(Number);
+    if (parts.length !== 3 || parts.some(isNaN)) return new Date();
+    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+}
+
+function formatShortDate(dateObj) {
+    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+    return `${dateObj.getDate()} ${months[dateObj.getMonth()]}`;
+}
+
+function getWeekBounds(offset) {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    start.setDate(start.getDate() - start.getDay() + (offset * 7));
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(start.getDate() + 6);
+    end.setHours(23, 59, 59, 999);
+    return { start, end };
+}
 
 function renderHome() {
     let totalBilled = 0, totalPaid = 0;
@@ -216,66 +193,45 @@ function renderHome() {
         if (t.type === 'debt' && isDesignCompleted(t)) totalBilled += amt;
         if (t.type === 'payment') totalPaid += amt;
     });
-    const totalPending = totalBilled - totalPaid;
-
     document.getElementById('kpiBilled').textContent = formatUSD(totalBilled);
     document.getElementById('kpiPaid').textContent = formatUSD(totalPaid);
-    document.getElementById('kpiPending').textContent = formatUSD(totalPending);
+    document.getElementById('kpiPending').textContent = formatUSD(totalBilled - totalPaid);
 
     const pendingClients = state.clients
         .map(c => ({ ...c, ...getClientStats(c.id) }))
         .filter(c => c.pending > 0.009)
         .sort((a, b) => b.pending - a.pending);
 
-    // Diseños en proceso (prioridad FIFO: los que se encargaron primero)
     const inProgressDesigns = state.transactions
-        .map((t, idx) => ({ tx: t, idx }))
-        .filter(({ tx }) => tx.type === 'debt' && !isDesignCompleted(tx))
-        .sort((a, b) => {
-            const da = parseDateLocal(a.tx.date).getTime();
-            const db = parseDateLocal(b.tx.date).getTime();
-            if (da !== db) return da - db;
-            return a.idx - b.idx;
-        })
-        .map(({ tx }) => tx);
-
-    const pendingDesignsBadge = document.getElementById('pendingDesignsBadge');
-    if (pendingDesignsBadge) {
-        pendingDesignsBadge.textContent = `${inProgressDesigns.length} pendiente${inProgressDesigns.length === 1 ? '' : 's'}`;
-    }
-
-    const uncollectedBadge = document.getElementById('uncollectedBadge');
-    if (uncollectedBadge) {
-        uncollectedBadge.textContent = `${pendingClients.length} por cobrar`;
-    }
+        .filter(t => t.type === 'debt' && !isDesignCompleted(t));
 
     const inProgressCountEl = document.getElementById('homeInProgressCount');
-    if (inProgressCountEl) {
-        inProgressCountEl.textContent = `${inProgressDesigns.length} tarea${inProgressDesigns.length === 1 ? '' : 's'}`;
-    }
+    if (inProgressCountEl) inProgressCountEl.textContent = `${inProgressDesigns.length} tarea${inProgressDesigns.length === 1 ? '' : 's'}`;
+
+    const uncollectedBadge = document.getElementById('uncollectedBadge');
+    if (uncollectedBadge) uncollectedBadge.textContent = `${pendingClients.length} por cobrar`;
 
     const inProgressContainer = document.getElementById('homeInProgressList');
     if (inProgressContainer) {
         if (inProgressDesigns.length === 0) {
-            inProgressContainer.innerHTML = `<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-4 text-center text-xs text-slate-400">No hay diseños en proceso por hacer.</div>`;
+            inProgressContainer.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-4 text-center text-xs text-slate-400">No hay pedidos en preparación.</div>`;
         } else {
             const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c]));
             inProgressContainer.innerHTML = inProgressDesigns.map((t, i) => {
                 const cObj = clientMap[t.clientId];
-                const cName = cObj ? cObj.name : 'Cliente eliminado';
                 const col = cObj ? getClientColor(cObj.color) : CLIENT_COLORS[0];
                 return `
-                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-slate-800 border border-slate-700/60 border-l-4 ${col.border}">
+                    <div class="flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border}">
                         <div class="min-w-0 pr-3">
                             <div class="flex items-center gap-2">
-                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/25 shrink-0">#${i + 1}</span>
-                                <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Diseño')}${t.qty > 1 ? ` <span class="text-slate-400 font-normal">x${t.qty}</span>` : ''}</p>
+                                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30 shrink-0">#${i + 1}</span>
+                                <p class="text-xs font-semibold text-white truncate">${escapeHtml(t.title || 'Pedido')}${t.qty > 1 ? ` <span class="text-[#80ffff] font-normal">x${t.qty}</span>` : ''}</p>
                             </div>
-                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cName)} · ${t.date}</p>
+                            <p class="text-[11px] text-slate-400 truncate mt-0.5">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')} · ${t.date}</p>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <span class="text-xs font-bold text-amber-300">${formatUSD(t.amount)}</span>
-                            <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 transition" title="Marcar como finalizado">Finalizar</button>
+                            <span class="text-xs font-bold text-[#80ffff]">${formatUSD(t.amount)}</span>
+                            <button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Entregar</button>
                         </div>
                     </div>
                 `;
@@ -285,14 +241,13 @@ function renderHome() {
 
     const container = document.getElementById('homePendingList');
     if (pendingClients.length === 0) {
-        container.innerHTML = `<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center text-xs text-slate-400">¡Todo al día! Ningún cliente tiene saldo pendiente.</div>`;
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">¡Todo al día! Ningún cliente tiene saldo pendiente.</div>`;
         return;
     }
-
     container.innerHTML = pendingClients.map(c => {
         const col = getClientColor(c.color);
         return `
-            <div onclick="openClientDetail('${c.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800 border border-slate-700/60 border-l-4 ${col.border} active:scale-[0.99] transition cursor-pointer">
+            <div onclick="openClientDetail('${c.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border} cursor-pointer">
                 <div class="flex items-center gap-2.5 min-w-0 pr-3">
                     <span class="w-2.5 h-2.5 rounded-full ${col.dot} shrink-0"></span>
                     <div class="min-w-0">
@@ -301,7 +256,7 @@ function renderHome() {
                     </div>
                 </div>
                 <div class="text-right shrink-0">
-                    <span class="text-sm font-bold text-amber-400 block">${formatUSD(c.pending)}</span>
+                    <span class="text-sm font-bold text-[#b18afc] block">${formatUSD(c.pending)}</span>
                     <span class="text-[10px] text-slate-400">Debe</span>
                 </div>
             </div>
@@ -317,32 +272,23 @@ window.renderClients = function() {
 
     const container = document.getElementById('clientsList');
     if (list.length === 0) {
-        container.innerHTML = `<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center text-xs text-slate-400">No se encontraron clientes.</div>`;
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">No se encontraron clientes.</div>`;
         return;
     }
-
     container.innerHTML = list.map(c => {
         const col = getClientColor(c.color);
         const isOwing = c.pending > 0.009;
-        const badgeColor = isOwing ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
-        const statusText = isOwing ? `Debe ${formatUSD(c.pending)}` : 'Al día';
+        const badgeColor = isOwing ? 'text-[#b18afc] bg-[#b18afc]/15 border-[#b18afc]/35' : 'text-emerald-300 bg-emerald-500/10 border-emerald-500/20';
         return `
-            <div onclick="openClientDetail('${c.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800 border border-slate-700/60 border-l-4 ${col.border} active:scale-[0.99] transition cursor-pointer">
-                <div class="flex items-center gap-2.5 min-w-0 pr-2">
-                    <span class="w-3 h-3 rounded-full ${col.dot} shrink-0 ring-4 ${col.ring}"></span>
-                    <div class="min-w-0">
-                        <p class="text-sm font-semibold text-white truncate">${escapeHtml(c.name)}</p>
-                        <p class="text-[11px] text-slate-400 truncate">${escapeHtml(c.phone || 'Sin teléfono')}</p>
-                    </div>
+            <div onclick="openClientDetail('${c.id}')" class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60 border-l-4 ${col.border} cursor-pointer">
+                <div class="min-w-0 pr-2">
+                    <p class="text-sm font-semibold text-white truncate">${escapeHtml(c.name)}</p>
+                    <p class="text-[11px] text-slate-400 truncate">${escapeHtml(c.phone || 'Sin teléfono')}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                    <span class="px-2 py-1 rounded-xl text-[11px] font-semibold border ${badgeColor}">${statusText}</span>
-                    <button type="button" onclick="event.stopPropagation(); openClientModal('${c.id}')" class="p-1.5 rounded-lg bg-slate-700/80 text-slate-300 hover:text-white transition" title="Editar cliente">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
-                    </button>
-                    <button type="button" onclick="event.stopPropagation(); askDeleteClient('${c.id}')" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition" title="Eliminar cliente">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
-                    </button>
+                    <span class="px-2 py-1 rounded-xl text-[11px] font-semibold border ${badgeColor}">${isOwing ? 'Debe ' + formatUSD(c.pending) : 'Al día'}</span>
+                    <button type="button" onclick="event.stopPropagation(); openClientModal('${c.id}')" class="p-1.5 rounded-lg bg-[#05191f] text-[#80ffff]">✎</button>
+                    <button type="button" onclick="event.stopPropagation(); askDeleteClient('${c.id}')" class="p-1.5 rounded-lg bg-rose-500/10 text-rose-400">🗑</button>
                 </div>
             </div>
         `;
@@ -352,23 +298,19 @@ window.renderClients = function() {
 function renderProducts() {
     const container = document.getElementById('productsList');
     if (state.products.length === 0) {
-        container.innerHTML = `<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center text-xs text-slate-400">Agrega tus servicios de diseño aquí.</div>`;
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">Agrega tortas, quesillos o dulces aquí.</div>`;
         return;
     }
     container.innerHTML = state.products.map(p => `
-        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800 border border-slate-700/60">
+        <div class="flex items-center justify-between p-3.5 rounded-2xl bg-[#0b2730] border border-slate-700/60">
             <div class="min-w-0 pr-2">
                 <p class="text-sm font-semibold text-white truncate">${escapeHtml(p.name)}</p>
-                <p class="text-[11px] text-slate-400">${escapeHtml(p.category || 'Diseño Gráfico')}</p>
+                <p class="text-[11px] text-slate-400">${escapeHtml(p.category || 'Panadería')}</p>
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <span class="text-sm font-bold text-cyan-400 mr-1">${formatUSD(p.price)}</span>
-                <button type="button" onclick="openProductModal('${p.id}')" class="p-2 rounded-lg bg-slate-700/80 text-slate-300 hover:text-white" title="Editar">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
-                </button>
-                <button type="button" onclick="deleteProduct('${p.id}')" class="p-2 rounded-lg bg-rose-500/10 text-rose-400 hover:bg-rose-500/20" title="Eliminar">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
-                </button>
+                <span class="text-sm font-bold text-[#80ffff] mr-1">${formatUSD(p.price)}</span>
+                <button type="button" onclick="openProductModal('${p.id}')" class="p-2 rounded-lg bg-[#05191f] text-[#80ffff]">✎</button>
+                <button type="button" onclick="deleteProduct('${p.id}')" class="p-2 rounded-lg bg-rose-500/10 text-rose-400">🗑</button>
             </div>
         </div>
     `).join('');
@@ -379,39 +321,12 @@ window.setHistoryFilter = function(filter) {
     ['all', 'debt', 'payment'].forEach(f => {
         const btn = document.getElementById('filter-' + f);
         if (!btn) return;
-        if (f === filter) {
-            btn.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500 text-slate-950 whitespace-nowrap transition';
-        } else {
-            btn.className = 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap transition';
-        }
+        btn.className = f === filter
+            ? 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#80ffff] text-[#05191f] whitespace-nowrap transition'
+            : 'filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition';
     });
     renderHistory();
 };
-
-// Utilidades de semana (Domingo 00:00 -> Sábado 23:59:59)
-function parseDateLocal(dateStr) {
-    const parts = String(dateStr || '').split('-').map(Number);
-    if (parts.length !== 3 || parts.some(isNaN)) return new Date();
-    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
-}
-
-function formatShortDate(dateObj) {
-    const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-    return `${dateObj.getDate()} ${months[dateObj.getMonth()]}`;
-}
-
-function getWeekBounds(offset) {
-    const now = new Date();
-    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    // Retrocede hasta el domingo de la semana actual (getDay() === 0 es domingo)
-    start.setDate(start.getDate() - start.getDay() + (offset * 7));
-    start.setHours(0, 0, 0, 0);
-
-    const end = new Date(start);
-    end.setDate(start.getDate() + 6);
-    end.setHours(23, 59, 59, 999);
-    return { start, end };
-}
 
 window.changeHistoryWeek = function(delta) {
     state.historyWeekOffset += delta;
@@ -422,103 +337,41 @@ window.changeHistoryWeek = function(delta) {
 window.renderHistory = function() {
     const query = (document.getElementById('historySearch').value || '').toLowerCase();
     const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c]));
-
     const { start, end } = getWeekBounds(state.historyWeekOffset);
-    const labelEl = document.getElementById('historyWeekLabel');
-    const rangeEl = document.getElementById('historyWeekRange');
+
+    document.getElementById('historyWeekLabel').textContent = state.historyWeekOffset === 0 ? 'Semana actual' : (state.historyWeekOffset === -1 ? 'Semana anterior' : `Hace ${Math.abs(state.historyWeekOffset)} semanas`);
+    document.getElementById('historyWeekRange').textContent = `Dom ${formatShortDate(start)} – Sáb ${formatShortDate(end)}`;
     const nextBtn = document.getElementById('nextWeekBtn');
+    if (nextBtn) { nextBtn.disabled = state.historyWeekOffset >= 0; nextBtn.classList.toggle('opacity-40', state.historyWeekOffset >= 0); }
 
-    if (state.historyWeekOffset === 0) {
-        labelEl.textContent = 'Semana actual';
-    } else if (state.historyWeekOffset === -1) {
-        labelEl.textContent = 'Semana anterior';
-    } else {
-        labelEl.textContent = `Hace ${Math.abs(state.historyWeekOffset)} semanas`;
-    }
-    rangeEl.textContent = `Dom ${formatShortDate(start)} – Sáb ${formatShortDate(end)} (medianoche)`;
-    if (nextBtn) {
-        nextBtn.disabled = state.historyWeekOffset >= 0;
-        nextBtn.classList.toggle('opacity-40', state.historyWeekOffset >= 0);
-    }
-
-    // Cálculo de saldo acumulado antes de la semana y movimientos de la semana
-    let carryBalance = 0; // > 0 deuda pendiente, < 0 saldo a favor / abono adelantado
-    let weekBilled = 0;
-    let weekPaid = 0;
-    let weekCompletedCount = 0;
-    let weekCompletedUnits = 0;
+    let carryBalance = 0, weekBilled = 0, weekPaid = 0, weekCompletedCount = 0;
     const weekTx = [];
-
     state.transactions.forEach(t => {
         const txDate = parseDateLocal(t.date);
         const amt = Number(t.amount || 0);
-        if (txDate < start) {
-            carryBalance += getTxAmountForBalance(t);
-        } else if (txDate >= start && txDate <= end) {
-            if (t.type === 'debt' && isDesignCompleted(t)) {
-                weekBilled += amt;
-                weekCompletedCount += 1;
-                weekCompletedUnits += Math.max(1, Number(t.qty || 1));
-            }
+        if (txDate < start) carryBalance += getTxAmountForBalance(t);
+        else if (txDate >= start && txDate <= end) {
+            if (t.type === 'debt' && isDesignCompleted(t)) { weekBilled += amt; weekCompletedCount += 1; }
             if (t.type === 'payment') weekPaid += amt;
             weekTx.push(t);
         }
     });
 
-    const finalBalance = carryBalance + weekBilled - weekPaid;
-
-    const carryAmtEl = document.getElementById('weekCarryAmount');
-    const carryLblEl = document.getElementById('weekCarryLabel');
-    if (carryBalance > 0.009) {
-        carryAmtEl.textContent = formatUSD(carryBalance);
-        carryAmtEl.className = 'text-sm font-bold text-amber-400';
-        carryLblEl.textContent = 'Deuda pendiente';
-    } else if (carryBalance < -0.009) {
-        carryAmtEl.textContent = formatUSD(Math.abs(carryBalance));
-        carryAmtEl.className = 'text-sm font-bold text-emerald-400';
-        carryLblEl.textContent = 'Abono a favor';
-    } else {
-        carryAmtEl.textContent = '$0.00';
-        carryAmtEl.className = 'text-sm font-bold text-slate-300';
-        carryLblEl.textContent = 'Al día';
-    }
-
-    const finalAmtEl = document.getElementById('weekFinalAmount');
-    const finalLblEl = document.getElementById('weekFinalLabel');
-    if (finalBalance > 0.009) {
-        finalAmtEl.textContent = formatUSD(finalBalance);
-        finalAmtEl.className = 'text-sm font-bold text-amber-400';
-        finalLblEl.textContent = 'Debe al cierre';
-    } else if (finalBalance < -0.009) {
-        finalAmtEl.textContent = formatUSD(Math.abs(finalBalance));
-        finalAmtEl.className = 'text-sm font-bold text-emerald-400';
-        finalLblEl.textContent = 'A favor al cierre';
-    } else {
-        finalAmtEl.textContent = '$0.00';
-        finalAmtEl.className = 'text-sm font-bold text-slate-300';
-        finalLblEl.textContent = 'Al día';
-    }
-
+    document.getElementById('weekCarryAmount').textContent = formatUSD(Math.abs(carryBalance));
     document.getElementById('weekBilled').textContent = formatUSD(weekBilled);
     document.getElementById('weekPaid').textContent = formatUSD(weekPaid);
-    const weekCountEl = document.getElementById('weekCompletedCount');
-    if (weekCountEl) {
-        const pedidosTxt = `${weekCompletedCount} pedido${weekCompletedCount === 1 ? '' : 's'}`;
-        weekCountEl.textContent = weekCompletedUnits !== weekCompletedCount
-            ? `${pedidosTxt} (${weekCompletedUnits} uds)`
-            : pedidosTxt;
-    }
+    document.getElementById('weekFinalAmount').textContent = formatUSD(Math.abs(carryBalance + weekBilled - weekPaid));
+    document.getElementById('weekCompletedCount').textContent = `${weekCompletedCount} pedido${weekCompletedCount === 1 ? '' : 's'}`;
 
     const list = [...weekTx].reverse().filter(t => {
         if (state.historyFilter !== 'all' && t.type !== state.historyFilter) return false;
-        const cObj = clientMap[t.clientId];
-        const cName = (cObj ? cObj.name : '').toLowerCase();
+        const cName = (clientMap[t.clientId]?.name || '').toLowerCase();
         return cName.includes(query) || (t.title || '').toLowerCase().includes(query) || (t.note || '').toLowerCase().includes(query);
     });
 
     const container = document.getElementById('historyList');
     if (list.length === 0) {
-        container.innerHTML = `<div class="rounded-2xl bg-slate-800/50 border border-slate-800 p-6 text-center text-xs text-slate-400">Sin movimientos registrados en esta semana.</div>`;
+        container.innerHTML = `<div class="rounded-2xl bg-[#0b2730]/60 border border-slate-800 p-6 text-center text-xs text-slate-400">Sin movimientos en esta semana.</div>`;
         return;
     }
 
@@ -526,107 +379,79 @@ window.renderHistory = function() {
         const isDebt = t.type === 'debt';
         const completed = isDesignCompleted(t);
         const cObj = clientMap[t.clientId];
-        const cName = cObj ? cObj.name : 'Cliente eliminado';
         const col = cObj ? getClientColor(cObj.color) : null;
         const badgeClass = col ? `${col.bg} ${col.text}` : 'bg-slate-700 text-slate-300';
-        const statusBtn = isDebt
-            ? `<button type="button" onclick="event.stopPropagation(); toggleDesignStatus('${t.id}')" class="px-1.5 py-0.5 rounded-md text-[10px] font-semibold border transition ${completed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}" title="Cambiar estado">${completed ? 'Finalizado' : 'En proceso'}</button>`
-            : `<span class="px-1.5 py-0.5 rounded-md text-[10px] font-medium bg-emerald-500/10 text-emerald-400">Pago Móvil</span>`;
-        const amountClass = !isDebt
-            ? 'text-emerald-400'
-            : (completed ? 'text-cyan-400' : 'text-amber-300/80');
         const qtyBadge = isDebt && t.qty > 1 ? ` <span class="tx-qty-badge">x${t.qty}</span>` : '';
         return `
-            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-slate-800 border border-slate-700/60">
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-[#0b2730] border border-slate-700/60">
                 <div class="min-w-0 pr-2">
                     <div class="flex items-center gap-1.5">
-                        <span class="w-2 h-2 rounded-full ${isDebt ? (completed ? 'bg-cyan-400' : 'bg-amber-400') : 'bg-emerald-400'} shrink-0"></span>
+                        <span class="w-2 h-2 rounded-full ${isDebt ? (completed ? 'bg-[#80ffff]' : 'bg-[#b18afc]') : 'bg-emerald-400'} shrink-0"></span>
                         <p class="tx-desc ${isDebt ? 'tx-desc--title-white' : 'tx-desc--payment'} truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyBadge}</p>
-                        ${statusBtn}
+                        ${isDebt ? `<button type="button" onclick="toggleDesignStatus('${t.id}')" class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ${completed ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-[#b18afc]/15 text-[#b18afc] border-[#b18afc]/35'}">${completed ? 'Entregado' : 'En preparación'}</button>` : ''}
                     </div>
                     <div class="flex items-center gap-1.5 mt-0.5">
-                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${badgeClass} truncate max-w-[125px] shrink-0">${escapeHtml(cName)}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-medium ${badgeClass} truncate max-w-[125px]">${escapeHtml(cObj ? cObj.name : 'Cliente eliminado')}</span>
                         ${isDebt && t.note ? `<span class="tx-client-highlight truncate">${escapeHtml(t.note)}</span>` : ''}
                     </div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                     <div class="text-right">
-                        <span class="text-xs font-bold block leading-tight ${amountClass}">${isDebt ? '+' : '-'}${formatUSD(t.amount)}</span>
+                        <span class="text-xs font-bold block ${isDebt ? (completed ? 'text-[#80ffff]' : 'text-[#b18afc]') : 'text-emerald-300'}">${isDebt ? '+' : '-'}${formatUSD(t.amount)}</span>
                         <span class="text-[10px] text-slate-400 block">${t.date}</span>
                     </div>
-                    <button type="button" onclick="askDeleteTransaction('${t.id}')" class="p-1 text-slate-500 hover:text-rose-400" title="Borrar">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
+                    <button type="button" onclick="askDeleteTransaction('${t.id}')" class="p-1 text-slate-500 hover:text-rose-400">✕</button>
                 </div>
             </div>
         `;
     }).join('');
 };
 
-// Detalle de Cliente
 window.openClientDetail = function(clientId) {
     activeClientDetailId = clientId;
     const client = state.clients.find(c => c.id === clientId);
     if (!client) return;
     const stats = getClientStats(clientId);
     const col = getClientColor(client.color);
-
-    document.getElementById('detailClientColorDot').className = `w-3.5 h-3.5 rounded-full ${col.dot} shrink-0 ring-4 ${col.ring}`;
+    document.getElementById('detailClientColorDot').className = `w-3.5 h-3.5 rounded-full ${col.dot} shrink-0`;
     document.getElementById('detailClientName').textContent = client.name;
     document.getElementById('detailClientPhone').textContent = client.phone || 'Sin teléfono';
     document.getElementById('detailBilled').textContent = formatUSD(stats.billed);
     document.getElementById('detailPaid').textContent = formatUSD(stats.paid);
-    const pendingEl = document.getElementById('detailPending');
-    pendingEl.textContent = formatUSD(stats.pending);
-    pendingEl.className = 'text-sm font-bold ' + (stats.pending > 0.009 ? 'text-amber-400' : 'text-emerald-400');
-
+    document.getElementById('detailPending').textContent = formatUSD(stats.pending);
     document.getElementById('detailEditClientBtn').onclick = () => { closeModal('clientDetailModal'); openClientModal(clientId); };
-    document.getElementById('detailDeleteClientBtn').onclick = () => { askDeleteClient(clientId); };
+    document.getElementById('detailDeleteClientBtn').onclick = () => askDeleteClient(clientId);
     document.getElementById('detailAddDebtBtn').onclick = () => { closeModal('clientDetailModal'); openDebtModal(clientId); };
     document.getElementById('detailAddPaymentBtn').onclick = () => { closeModal('clientDetailModal'); openPaymentModal(clientId); };
 
     const txList = state.transactions.filter(t => t.clientId === clientId).reverse();
     const txContainer = document.getElementById('detailTransactionsList');
-    if (txList.length === 0) {
-        txContainer.innerHTML = `<div class="rounded-xl bg-slate-800/50 p-4 text-center text-xs text-slate-400">Sin movimientos aún.</div>`;
-    } else {
-        txContainer.innerHTML = txList.map(t => {
+    txContainer.innerHTML = txList.length === 0
+        ? `<div class="rounded-xl bg-[#05191f] p-4 text-center text-xs text-slate-400">Sin movimientos aún.</div>`
+        : txList.map(t => {
             const isDebt = t.type === 'debt';
             const completed = isDesignCompleted(t);
             const qtyLabel = isDebt && t.qty > 1 ? ` <span class="tx-qty-badge">x${t.qty}</span>` : '';
-            const statusBadge = isDebt
-                ? `<button type="button" onclick="toggleDesignStatus('${t.id}')" class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-semibold border ${completed ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border-amber-500/30'}">${completed ? 'Finalizado' : 'En proceso'}</button>`
-                : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-medium bg-emerald-500/10 text-emerald-400">Pago Móvil</span>`;
             const noteHtml = isDebt && t.note ? ` · <span class="tx-client-highlight">${escapeHtml(t.note)}</span>` : '';
             return `
-                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 border border-slate-700/50">
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#05191f] border border-slate-800">
                     <div class="min-w-0 pr-2">
-                        <div class="flex items-center flex-wrap gap-1">
-                            <p class="tx-desc ${isDebt ? 'tx-desc--title-white' : 'tx-desc--payment'} truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyLabel}</p>
-                            ${statusBadge}
-                        </div>
+                        <p class="tx-desc ${isDebt ? 'tx-desc--title-white' : 'tx-desc--payment'} truncate">${escapeHtml(isDebt ? t.title : 'Abono')}${qtyLabel}</p>
                         <p class="text-[10px] text-slate-400">${t.date}${noteHtml}</p>
                     </div>
-                    <span class="text-xs font-bold ${isDebt ? (completed ? 'text-cyan-400' : 'text-amber-300/80') : 'text-emerald-400'} shrink-0">${isDebt ? '+' : '-'}${formatUSD(t.amount)}</span>
+                    <span class="text-xs font-bold ${isDebt ? (completed ? 'text-[#80ffff]' : 'text-[#b18afc]') : 'text-emerald-300'}">${isDebt ? '+' : '-'}${formatUSD(t.amount)}</span>
                 </div>
             `;
         }).join('');
-    }
-
     document.getElementById('clientDetailModal').classList.remove('hidden');
 };
 
-// Color Picker & Clientes
 function renderColorPicker(selectedColor) {
-    const container = document.getElementById('clientColorPicker');
-    container.innerHTML = CLIENT_COLORS.map(c => {
-        const isSelected = c.id === selectedColor;
-        return `
-            <button type="button" onclick="selectClientColor('${c.id}')" title="${c.label}" class="h-10 rounded-xl flex items-center justify-center border transition active:scale-95 ${isSelected ? 'bg-slate-700 border-white ring-2 ' + c.ring : 'bg-slate-800 border-slate-700 hover:border-slate-500'}">
-                <span class="w-5 h-5 rounded-full ${c.dot}"></span>
-            </button>
-        `;
-    }).join('');
+    document.getElementById('clientColorPicker').innerHTML = CLIENT_COLORS.map(c => `
+        <button type="button" onclick="selectClientColor('${c.id}')" class="h-10 rounded-xl flex items-center justify-center border ${c.id === selectedColor ? 'bg-[#05191f] border-white' : 'bg-[#05191f]/60 border-slate-700'}">
+            <span class="w-5 h-5 rounded-full ${c.dot}"></span>
+        </button>
+    `).join('');
 }
 
 window.selectClientColor = function(colorId) {
@@ -641,9 +466,9 @@ window.openClientModal = function(clientId) {
     document.getElementById('clientIdInput').value = client ? client.id : '';
     document.getElementById('clientNameInput').value = client ? client.name : '';
     document.getElementById('clientPhoneInput').value = client ? (client.phone || '') : '';
-    const initialColor = client ? (client.color || 'cyan') : 'cyan';
-    document.getElementById('clientColorInput').value = initialColor;
-    renderColorPicker(initialColor);
+    const color = client ? (client.color || 'violet') : 'violet';
+    document.getElementById('clientColorInput').value = color;
+    renderColorPicker(color);
     document.getElementById('newClientModal').classList.remove('hidden');
 };
 
@@ -652,30 +477,26 @@ window.saveClient = function(e) {
     const id = document.getElementById('clientIdInput').value;
     const name = document.getElementById('clientNameInput').value.trim();
     const phone = document.getElementById('clientPhoneInput').value.trim();
-    const color = document.getElementById('clientColorInput').value || 'cyan';
+    const color = document.getElementById('clientColorInput').value || 'violet';
     if (!name) return;
-
     if (id) {
         const idx = state.clients.findIndex(c => c.id === id);
         if (idx >= 0) state.clients[idx] = { ...state.clients[idx], name, phone, color };
-        showToast('Cliente actualizado');
     } else {
         state.clients.push({ id: 'c_' + Date.now(), name, phone, color });
-        showToast('Cliente creado');
     }
     saveState();
     closeModal('newClientModal');
     renderAll();
+    showToast('Cliente guardado');
 };
 
 window.askDeleteClient = function(clientId) {
     const client = state.clients.find(c => c.id === clientId);
     if (!client) return;
     pendingDelete = { type: 'client', id: clientId };
-    const titleEl = document.getElementById('confirmDeleteTitle');
-    const msgEl = document.getElementById('confirmDeleteMessage');
-    if (titleEl) titleEl.textContent = 'Eliminar cliente';
-    if (msgEl) msgEl.textContent = `¿Eliminar a "${client.name}" y todos sus movimientos asociados?`;
+    document.getElementById('confirmDeleteTitle').textContent = 'Eliminar cliente';
+    document.getElementById('confirmDeleteMessage').textContent = `¿Eliminar a "${client.name}" y sus pedidos?`;
     document.getElementById('confirmDeleteModal').classList.remove('hidden');
 };
 
@@ -683,11 +504,8 @@ window.askDeleteTransaction = function(txId) {
     const tx = state.transactions.find(t => t.id === txId);
     if (!tx) return;
     pendingDelete = { type: 'transaction', id: txId };
-    const label = tx.type === 'debt' ? (tx.title || 'Diseño') : 'Abono';
-    const titleEl = document.getElementById('confirmDeleteTitle');
-    const msgEl = document.getElementById('confirmDeleteMessage');
-    if (titleEl) titleEl.textContent = 'Eliminar movimiento';
-    if (msgEl) msgEl.textContent = `¿Seguro que deseas eliminar "${label}" (${formatUSD(tx.amount)})?`;
+    document.getElementById('confirmDeleteTitle').textContent = 'Eliminar movimiento';
+    document.getElementById('confirmDeleteMessage').textContent = `¿Eliminar "${tx.title}" (${formatUSD(tx.amount)})?`;
     document.getElementById('confirmDeleteModal').classList.remove('hidden');
 };
 
@@ -695,66 +513,39 @@ window.toggleDesignStatus = function(txId) {
     const idx = state.transactions.findIndex(t => t.id === txId);
     if (idx < 0) return;
     const current = isDesignCompleted(state.transactions[idx]);
-    state.transactions[idx] = {
-        ...state.transactions[idx],
-        status: current ? 'in_progress' : 'completed'
-    };
+    state.transactions[idx] = { ...state.transactions[idx], status: current ? 'in_progress' : 'completed' };
     saveState();
     renderAll();
-    if (activeClientDetailId && !document.getElementById('clientDetailModal').classList.contains('hidden')) {
-        openClientDetail(activeClientDetailId);
-    }
-    showToast(current ? 'Marcado como En proceso' : 'Marcado como Finalizado');
+    showToast(current ? 'Marcado en preparación' : 'Marcado como entregado');
 };
 
 function confirmDeleteAction() {
     if (!pendingDelete) return;
     const { type, id } = pendingDelete;
     pendingDelete = null;
-
     if (type === 'client') {
-        const client = state.clients.find(c => c.id === id);
         state.clients = state.clients.filter(c => c.id !== id);
         state.transactions = state.transactions.filter(t => t.clientId !== id);
-        saveState();
-        closeModal('confirmDeleteModal');
         closeModal('clientDetailModal');
-        renderAll();
-        showToast(`Cliente "${client ? client.name : ''}" eliminado`);
-    } else if (type === 'transaction') {
+    } else {
         state.transactions = state.transactions.filter(x => x.id !== id);
-        saveState();
-        closeModal('confirmDeleteModal');
-        renderAll();
-        if (activeClientDetailId && !document.getElementById('clientDetailModal').classList.contains('hidden')) {
-            openClientDetail(activeClientDetailId);
-        }
-        showToast('Movimiento eliminado');
     }
+    saveState();
+    closeModal('confirmDeleteModal');
+    renderAll();
+    showToast('Eliminado');
 }
 
-// Deudas / Diseños
 window.openDebtModal = function(preselectedClientId) {
-    if (state.clients.length === 0) {
-        showToast('Primero crea un cliente');
-        openClientModal();
-        return;
-    }
-    if (state.products.length === 0) {
-        showToast('Primero agrega un servicio en el catálogo');
-        openTab('products');
-        return;
-    }
+    if (!state.clients.length) { openClientModal(); return; }
+    if (!state.products.length) { openTab('products'); return; }
     const cSelect = document.getElementById('debtClientSelect');
     cSelect.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
     if (preselectedClientId) cSelect.value = preselectedClientId;
-
     const pSelect = document.getElementById('debtProductSelect');
     pSelect.innerHTML = state.products.map(p => `<option value="${p.id}" data-price="${p.price}">${escapeHtml(p.name)} (${formatUSD(p.price)})</option>`).join('');
-
     document.getElementById('debtQty').value = 1;
-    const statusEl = document.getElementById('debtStatus');
-    if (statusEl) statusEl.value = 'in_progress';
+    document.getElementById('debtStatus').value = 'in_progress';
     document.getElementById('debtNote').value = '';
     updateDebtPrice();
     document.getElementById('debtModal').classList.remove('hidden');
@@ -762,8 +553,7 @@ window.openDebtModal = function(preselectedClientId) {
 
 window.updateDebtPrice = function() {
     const pSelect = document.getElementById('debtProductSelect');
-    const selected = pSelect.options[pSelect.selectedIndex];
-    const price = selected ? Number(selected.dataset.price || 0) : 0;
+    const price = Number(pSelect.options[pSelect.selectedIndex]?.dataset.price || 0);
     const qty = Math.max(1, Number(document.getElementById('debtQty').value || 1));
     document.getElementById('debtTotal').value = (price * qty).toFixed(2);
 };
@@ -774,38 +564,20 @@ window.saveDebt = function(e) {
     const product = state.products.find(p => p.id === document.getElementById('debtProductSelect').value);
     const qty = Math.max(1, Number(document.getElementById('debtQty').value || 1));
     const total = Math.max(0, Number(document.getElementById('debtTotal').value || 0));
+    const status = document.getElementById('debtStatus').value;
     const note = document.getElementById('debtNote').value.trim();
-
-    const statusEl = document.getElementById('debtStatus');
-    const status = statusEl ? statusEl.value : 'in_progress';
-    state.transactions.push({
-        id: 't_' + Date.now(),
-        date: new Date().toISOString().split('T')[0],
-        clientId,
-        type: 'debt',
-        status,
-        title: product ? product.name : 'Diseño personalizado',
-        qty,
-        amount: total,
-        note
-    });
+    state.transactions.push({ id: 't_' + Date.now(), date: new Date().toISOString().split('T')[0], clientId, type: 'debt', status, title: product ? product.name : 'Pedido', qty, amount: total, note });
     saveState();
     closeModal('debtModal');
     renderAll();
-    showToast('Diseño registrado');
+    showToast('Pedido registrado');
 };
 
-// Abonos
 window.openPaymentModal = function(preselectedClientId) {
-    if (state.clients.length === 0) {
-        showToast('Primero crea un cliente');
-        openClientModal();
-        return;
-    }
+    if (!state.clients.length) { openClientModal(); return; }
     const cSelect = document.getElementById('paymentClientSelect');
     cSelect.innerHTML = state.clients.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
     if (preselectedClientId) cSelect.value = preselectedClientId;
-
     document.getElementById('paymentAmount').value = '';
     document.getElementById('paymentModal').classList.remove('hidden');
 };
@@ -814,27 +586,16 @@ window.savePayment = function(e) {
     e.preventDefault();
     const clientId = document.getElementById('paymentClientSelect').value;
     const amount = Math.max(0.01, Number(document.getElementById('paymentAmount').value || 0));
-
-    state.transactions.push({
-        id: 't_' + Date.now(),
-        date: new Date().toISOString().split('T')[0],
-        clientId,
-        type: 'payment',
-        title: 'Abono',
-        qty: 1,
-        amount,
-        note: 'Pago Móvil'
-    });
+    state.transactions.push({ id: 't_' + Date.now(), date: new Date().toISOString().split('T')[0], clientId, type: 'payment', title: 'Abono', qty: 1, amount, note: 'Pago Móvil' });
     saveState();
     closeModal('paymentModal');
     renderAll();
     showToast('Abono registrado');
 };
 
-// Productos
 window.openProductModal = function(id) {
     const p = id ? state.products.find(x => x.id === id) : null;
-    document.getElementById('productModalTitle').textContent = p ? 'Editar Servicio' : 'Nuevo Servicio';
+    document.getElementById('productModalTitle').textContent = p ? 'Editar Producto' : 'Nuevo Producto';
     document.getElementById('productIdInput').value = p ? p.id : '';
     document.getElementById('productNameInput').value = p ? p.name : '';
     document.getElementById('productCategoryInput').value = p ? p.category : '';
@@ -846,10 +607,9 @@ window.saveProduct = function(e) {
     e.preventDefault();
     const id = document.getElementById('productIdInput').value;
     const name = document.getElementById('productNameInput').value.trim();
-    const category = document.getElementById('productCategoryInput').value.trim() || 'General';
+    const category = document.getElementById('productCategoryInput').value.trim() || 'Panadería';
     const price = Math.max(0, Number(document.getElementById('productPriceInput').value || 0));
     if (!name) return;
-
     if (id) {
         const idx = state.products.findIndex(x => x.id === id);
         if (idx >= 0) state.products[idx] = { id, name, category, price };
@@ -859,45 +619,29 @@ window.saveProduct = function(e) {
     saveState();
     closeModal('productModal');
     renderProducts();
-    showToast('Servicio guardado');
+    showToast('Producto guardado');
 };
 
 window.deleteProduct = function(id) {
     state.products = state.products.filter(x => x.id !== id);
     saveState();
     renderProducts();
-    showToast('Servicio eliminado');
+    showToast('Producto eliminado');
 };
 
-window.deleteTransaction = function(id) {
-    state.transactions = state.transactions.filter(x => x.id !== id);
-    saveState();
-    renderAll();
-    showToast('Movimiento eliminado');
-};
-
-// Exportar CSV
 window.exportToCSV = function() {
     const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c.name]));
-    let csv = 'Fecha,Cliente,Tipo,Concepto / Diseno,Cantidad,Monto USD,Nota / Metodo\n';
+    let csv = 'Fecha,Cliente,Tipo,Producto,Cantidad,Monto USD,Nota
+';
     state.transactions.forEach(t => {
-        const row = [
-            t.date,
-            `"${(clientMap[t.clientId] || '').replace(/"/g, '""')}"`,
-            t.type === 'debt' ? 'Deuda / Diseno' : 'Abono',
-            `"${(t.title || '').replace(/"/g, '""')}"`,
-            t.qty || 1,
-            Number(t.amount || 0).toFixed(2),
-            `"${(t.note || '').replace(/"/g, '""')}"`
-        ];
-        csv += row.join(',') + '\n';
+        csv += [t.date, `"${(clientMap[t.clientId] || '').replace(/"/g, '""')}"`, t.type === 'debt' ? 'Pedido' : 'Abono', `"${(t.title || '').replace(/"/g, '""')}"`, t.qty || 1, Number(t.amount || 0).toFixed(2), `"${(t.note || '').replace(/"/g, '""')}"`].join(',') + '
+';
     });
-
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `registro_disenos_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `pastry_app_registro_${new Date().toISOString().split('T')[0]}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -905,7 +649,6 @@ window.exportToCSV = function() {
     showToast('CSV descargado');
 };
 
-// Google Sheets Sync
 window.saveSheetsUrl = function() {
     state.sheetsUrl = document.getElementById('sheetsUrlInput').value.trim();
     saveState();
@@ -914,66 +657,45 @@ window.saveSheetsUrl = function() {
 
 window.syncWithGoogleSheets = async function() {
     const url = document.getElementById('sheetsUrlInput').value.trim();
-    if (!url) {
-        showToast('Pega primero la URL de Apps Script');
-        return;
-    }
+    if (!url) { showToast('Pega primero la URL de Apps Script'); return; }
     state.sheetsUrl = url;
     saveState();
-
     const statusEl = document.getElementById('syncStatus');
-    const btn = document.getElementById('btnSyncNow');
     statusEl.classList.remove('hidden');
     statusEl.textContent = 'Sincronizando...';
-    statusEl.className = 'text-[11px] text-slate-400 text-center';
-    btn.disabled = true;
-
     const clientMap = Object.fromEntries(state.clients.map(c => [c.id, c.name]));
-    const payload = {
-        transactions: state.transactions.map(t => ({
-            date: t.date,
-            clientName: clientMap[t.clientId] || 'Desconocido',
-            type: t.type,
-            title: t.title,
-            qty: t.qty || 1,
-            amount: t.amount,
-            note: t.note || ''
-        }))
-    };
-
     try {
         await fetch(url, {
             method: 'POST',
             mode: 'no-cors',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
+            body: JSON.stringify({
+                app: 'pastry_app',
+                namespace: 'reposteria',
+                clients: state.clients,
+                products: state.products,
+                transactions: state.transactions.map(t => ({
+                    date: t.date,
+                    clientName: clientMap[t.clientId] || 'Desconocido',
+                    type: t.type,
+                    title: t.title,
+                    qty: t.qty || 1,
+                    amount: t.amount,
+                    note: t.note || ''
+                }))
+            })
         });
         statusEl.textContent = 'Sincronización enviada a Google Sheets ✔';
-        statusEl.className = 'text-[11px] text-emerald-400 text-center';
-        showToast('Sincronizado con Sheets');
+        statusEl.className = 'text-[11px] text-emerald-300 text-center';
     } catch (err) {
-        statusEl.textContent = 'Error al conectar. Revisa la URL o tu conexión.';
+        statusEl.textContent = 'Error al conectar.';
         statusEl.className = 'text-[11px] text-rose-400 text-center';
-    } finally {
-        btn.disabled = false;
-    }
-};
-
-window.copyAppsScript = function() {
-    const textarea = document.getElementById('appsScriptCode');
-    textarea.select();
-    try {
-        document.execCommand('copy');
-        showToast('Código copiado');
-    } catch (e) {
-        showToast('Selecciona y copia el código manualmente');
     }
 };
 
 document.addEventListener('DOMContentLoaded', function() {
     const confirmBtn = document.getElementById('confirmDeleteActionBtn');
     if (confirmBtn) confirmBtn.addEventListener('click', confirmDeleteAction);
-
     loadState();
     renderAll();
 });
@@ -983,3 +705,11 @@ if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(function() {});
     });
 }
+
+window.getPastryStateSnapshot = function() {
+    return {
+        namespace: 'reposteria',
+        storageKey: STORAGE_KEY,
+        ...getStateSnapshot()
+    };
+};

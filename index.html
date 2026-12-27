@@ -2,500 +2,360 @@
 <html lang="es" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Pastry App</title>
+    <meta name="theme-color" content="#05191f">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <title>Registro Diseños</title>
-    <!-- Tailwind CSS -->
+    <meta name="apple-mobile-web-app-title" content="Pastry App">
+    <link rel="icon" type="image/png" sizes="128x128" href="./icon-128.png">
+    <link rel="shortcut icon" type="image/png" href="./icon-128.png">
+    <link rel="apple-touch-icon" sizes="128x128" href="./icon-128.png">
+    <link rel="manifest" href="./manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="icon" type="image/png" href="./icon-512.png">
-    <link rel="apple-touch-icon" href="./icon-512.png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
-    <link rel="manifest" href="./manifest.json">
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-[#05191f] text-slate-100 min-h-screen antialiased selection:bg-[#b18afc]/30">
 
-    <!-- ENCABEZADO FIJO SUPERIOR -->
-    <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-                <svg class="w-5 h-5 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" />
-                </svg>
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[#05191f]/90 backdrop-blur-md border-b border-[#b18afc]/20">
+        <div class="max-w-xl mx-auto px-4 h-14 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <img src="./icon-128.png" alt="Logo Pastry App" class="w-8 h-8 rounded-xl object-cover border border-[#80ffff]/40 bg-[#0b2730]">
+                <div>
+                    <h1 class="text-sm font-bold tracking-tight text-white leading-none">Pastry App</h1>
+                    <p class="text-[10px] text-[#80ffff] mt-0.5">Pedidos, lotes y cuentas</p>
+                </div>
             </div>
-            <div>
-                <h1 id="headerTitle" class="text-base font-bold leading-tight tracking-tight text-white">Registro Diseños</h1>
-                <p id="headerSubtitle" class="text-[11px] text-slate-400">Control de clientes y abonos</p>
-            </div>
+            <button type="button" onclick="openTab('products')" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[#0b2730] text-[#b18afc] border border-[#b18afc]/30 hover:bg-[#113642] transition">
+                Catálogo
+            </button>
         </div>
-        <button type="button" onclick="openTab('sync')" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700/60 transition active:scale-95" title="Sincronizar con Google Sheets">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-        </button>
     </header>
 
-    <!-- CONTENEDOR PRINCIPAL -->
-    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-4 pb-safe">
+    <!-- Main Container -->
+    <main class="max-w-xl mx-auto px-4 pt-4 pb-safe space-y-5">
 
-        <!-- PESTAÑA 1: INICIO -->
+        <!-- TAB 1: INICIO -->
         <section id="tab-home" class="tab-view space-y-5 fade-in">
-            <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-800 to-slate-850 border border-slate-700/70 p-5 shadow-xl">
-                <div class="absolute -right-8 -top-8 w-32 h-32 bg-amber-500/10 rounded-full blur-2xl pointer-events-none"></div>
-                <div class="flex items-start justify-between gap-2 mb-1">
-                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400 pt-0.5">Total por Cobrar</span>
-                    <div class="flex flex-col items-end gap-1">
-                        <button type="button" onclick="scrollToInProgressDesigns()" id="pendingDesignsBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-400 border border-amber-500/20 hover:bg-amber-500/25 transition cursor-pointer">0 pendientes</button>
-                        <span id="uncollectedBadge" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/30">0 por cobrar</span>
-                    </div>
+            <!-- KPIs -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Entregado</p>
+                    <p id="kpiBilled" class="text-base font-extrabold text-[#80ffff] mt-1">$0.00</p>
                 </div>
-                <div class="flex items-baseline gap-1.5">
-                    <span class="text-4xl font-bold tracking-tight text-white" id="kpiPending">$0.00</span>
-                    <span class="text-xs font-medium text-slate-400">USD</span>
+                <div class="rounded-2xl bg-[#0b2730] border border-emerald-400/20 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Cobrado</p>
+                    <p id="kpiPaid" class="text-base font-extrabold text-emerald-300 mt-1">$0.00</p>
                 </div>
-                <div class="grid grid-cols-2 gap-3 mt-4 pt-4 border-t border-slate-700/60">
-                    <div>
-                        <span class="text-[11px] text-slate-400 block">Total Cobrado</span>
-                        <span class="text-lg font-bold text-emerald-400" id="kpiPaid">$0.00</span>
-                    </div>
-                    <div>
-                        <span class="text-[11px] text-slate-400 block">Total Facturado</span>
-                        <span class="text-lg font-bold text-cyan-400" id="kpiBilled">$0.00</span>
-                    </div>
+                <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/30 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Por cobrar</p>
+                    <p id="kpiPending" class="text-base font-extrabold text-[#b18afc] mt-1">$0.00</p>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-3">
-                <button type="button" onclick="openDebtModal()" class="flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm shadow-lg shadow-cyan-500/20 transition active:scale-95">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    Nuevo Diseño
+            <!-- Acciones rápidas -->
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="openDebtModal()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#b18afc] text-[#05191f] font-bold text-sm shadow-lg shadow-[#b18afc]/20 active:scale-[0.98] transition">
+                    <span>+ Nuevo Pedido</span>
                 </button>
-                <button type="button" onclick="openPaymentModal()" class="flex items-center justify-center gap-2 py-3.5 px-3 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/30 font-semibold text-sm transition active:scale-95">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18.75a60.07 60.07 0 0115.797 2.101c.727.198 1.453-.342 1.453-1.096V18.75M3.75 4.5v.75A.75.75 0 013 6h-.75m0 0v-.375c0-.621.504-1.125 1.125-1.125H20.25M2.25 6v9m18-10.5v.75c0 .414.336.75.75.75h.75m-1.5-1.5h.375c.621 0 1.125.504 1.125 1.125v9.75c0 .621-.504 1.125-1.125 1.125h-.375m1.5-1.5H21a.75.75 0 00-.75.75v.75m0 0H3.75m0 0h-.375a1.125 1.125 0 01-1.125-1.125V15m1.5 1.5v-.75A.75.75 0 003 15h-.75M15 10.5a3 3 0 11-6 0 3 3 0 016 0zm3 0h.008v.008H18V10.5zm-12 0h.008v.008H6V10.5z" />
-                    </svg>
-                    Registrar Abono
+                <button type="button" onclick="openPaymentModal()" class="flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-[#80ffff] text-[#05191f] font-bold text-sm shadow-lg shadow-[#80ffff]/15 active:scale-[0.98] transition">
+                    <span>$ Registrar Abono</span>
                 </button>
             </div>
 
-            <div id="homeInProgressSection" class="scroll-mt-20">
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-semibold text-slate-200">Diseños en proceso</h2>
-                    <span id="homeInProgressCount" class="text-[11px] font-medium text-amber-400">0 tareas</span>
+            <!-- Horno / Pedidos en proceso -->
+            <div id="homeInProgressSection" class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-[#80ffff]">Horno / En preparación</h2>
+                    <span id="homeInProgressCount" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#b18afc]/15 text-[#b18afc] border border-[#b18afc]/30">0 tareas</span>
                 </div>
                 <div id="homeInProgressList" class="space-y-2"></div>
             </div>
 
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <h2 class="text-sm font-semibold text-slate-200">Con saldo pendiente</h2>
-                    <button type="button" onclick="openTab('clients')" class="text-xs font-medium text-cyan-400 hover:text-cyan-300">Ver todos</button>
+            <!-- Clientes con saldo pendiente -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Cuentas pendientes</h2>
+                    <span id="uncollectedBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#0b2730] text-[#80ffff] border border-[#80ffff]/25">0 por cobrar</span>
                 </div>
-                <div id="homePendingList" class="space-y-2.5"></div>
+                <div id="homePendingList" class="space-y-2"></div>
             </div>
         </section>
 
-        <!-- PESTAÑA 2: CLIENTES -->
+        <!-- TAB 2: CLIENTES -->
         <section id="tab-clients" class="tab-view hidden space-y-4 fade-in">
             <div class="flex items-center gap-2">
-                <div class="relative flex-1">
-                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                    </svg>
-                    <input type="text" id="clientSearch" oninput="renderClients()" placeholder="Buscar cliente o teléfono..." class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500">
-                </div>
-                <button type="button" onclick="openClientModal()" class="p-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold shadow-md shadow-cyan-500/20 active:scale-95 transition" title="Nuevo Cliente">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM4 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 0110.374 21c-2.331 0-4.512-.645-6.374-1.766z" />
-                    </svg>
-                </button>
+                <input id="clientSearch" type="text" oninput="renderClients()" placeholder="Buscar cliente o teléfono..." class="flex-1 rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
+                <button type="button" onclick="openClientModal()" class="px-3.5 py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm shrink-0">+ Cliente</button>
             </div>
-            <div id="clientsList" class="space-y-2.5"></div>
+            <div id="clientsList" class="space-y-2"></div>
         </section>
 
-        <!-- PESTAÑA 3: SERVICIOS -->
-        <section id="tab-products" class="tab-view hidden space-y-4 fade-in">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h2 class="text-sm font-semibold text-white">Servicios y Precios</h2>
-                    <p class="text-xs text-slate-400">Cada diseño con su valor en USD</p>
-                </div>
-                <button type="button" onclick="openProductModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-semibold shadow-md shadow-cyan-500/20 active:scale-95 transition">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-                    </svg>
-                    Agregar
-                </button>
-            </div>
-            <div id="productsList" class="space-y-2.5"></div>
-        </section>
-
-        <!-- PESTAÑA 4: HISTORIAL -->
+        <!-- TAB 3: HISTORIAL -->
         <section id="tab-history" class="tab-view hidden space-y-4 fade-in">
-            <!-- Selector de Semana (Domingo a Sábado a medianoche) -->
-            <div class="rounded-2xl bg-slate-800 border border-slate-700/70 p-3.5 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <button type="button" onclick="changeHistoryWeek(-1)" class="p-2 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Semana anterior">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
-                    </button>
-                    <div class="text-center min-w-0">
-                        <p id="historyWeekLabel" class="text-xs font-bold text-white truncate">Semana actual</p>
-                        <p id="historyWeekRange" class="text-[11px] text-slate-400">Dom – Sáb (11:59 PM)</p>
+            <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                    <button type="button" onclick="changeHistoryWeek(-1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">← Ant.</button>
+                    <div class="text-center">
+                        <p id="historyWeekLabel" class="text-xs font-bold text-white">Semana actual</p>
+                        <p id="historyWeekRange" class="text-[10px] text-slate-400"></p>
                     </div>
-                    <button type="button" onclick="changeHistoryWeek(1)" id="nextWeekBtn" class="p-2 rounded-xl bg-slate-700/70 hover:bg-slate-700 text-slate-200 active:scale-95 transition" title="Semana siguiente">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                    </button>
+                    <button id="nextWeekBtn" type="button" onclick="changeHistoryWeek(1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff] border border-[#80ffff]/25 text-xs font-bold">Sig. →</button>
                 </div>
-
-                <!-- Balance de arrastre semanal y ganancias -->
-                <div class="grid grid-cols-3 gap-2 pt-2.5 border-t border-slate-700/60">
-                    <div class="rounded-xl bg-slate-900/70 border border-slate-700/50 p-2.5">
-                        <span class="text-[10px] text-slate-400 block leading-tight">Restante sem. ant.</span>
-                        <span id="weekCarryAmount" class="text-sm font-bold text-slate-200">$0.00</span>
-                        <span id="weekCarryLabel" class="text-[10px] text-slate-400 block">Al día</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Saldo previo</p>
+                        <p id="weekCarryAmount" class="text-sm font-bold text-slate-300">$0.00</p>
+                        <p id="weekCarryLabel" class="text-[9px] text-slate-500">Al día</p>
                     </div>
-                    <div class="rounded-xl bg-slate-900/70 border border-slate-700/50 p-2.5">
-                        <span class="text-[10px] text-slate-400 block leading-tight">Balance cierre sem.</span>
-                        <span id="weekFinalAmount" class="text-sm font-bold text-slate-200">$0.00</span>
-                        <span id="weekFinalLabel" class="text-[10px] text-slate-400 block">Al día</span>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Pedidos sem.</p>
+                        <p id="weekBilled" class="text-sm font-bold text-[#80ffff]">$0.00</p>
+                        <p id="weekCompletedCount" class="text-[9px] text-slate-500">0 pedidos</p>
                     </div>
-                    <div class="rounded-xl bg-emerald-950/40 border border-emerald-500/30 p-2.5">
-                        <span class="text-[10px] text-emerald-300/80 block leading-tight">Ganancias totales</span>
-                        <span id="weekPaid" class="text-sm font-bold text-emerald-400">$0.00</span>
-                        <span class="text-[10px] text-emerald-400/70 block">Depositado</span>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Abonos sem.</p>
+                        <p id="weekPaid" class="text-sm font-bold text-emerald-300">$0.00</p>
+                        <p class="text-[9px] text-slate-500">Cobrado</p>
                     </div>
-                </div>
-
-                <div class="flex items-center justify-between text-[11px] px-1">
-                    <span class="text-slate-400">Diseños hechos esta semana: <b id="weekCompletedCount" class="text-white">0 pedidos</b></span>
-                    <b id="weekBilled" class="text-cyan-400">$0.00</b>
+                    <div class="rounded-xl bg-[#05191f]/80 p-2 border border-slate-800">
+                        <p class="text-[10px] text-slate-400">Cierre</p>
+                        <p id="weekFinalAmount" class="text-sm font-bold text-[#b18afc]">$0.00</p>
+                        <p id="weekFinalLabel" class="text-[9px] text-slate-500">Al día</p>
+                    </div>
                 </div>
             </div>
 
-            <div class="relative">
-                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-                </svg>
-                <input type="text" id="historySearch" oninput="renderHistory()" placeholder="Buscar por diseño, nota o cliente..." class="w-full bg-slate-800 border border-slate-700 rounded-xl pl-10 pr-3 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500">
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                <button id="filter-all" type="button" onclick="setHistoryFilter('all')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#80ffff] text-[#05191f] whitespace-nowrap transition">Todos</button>
+                <button id="filter-debt" type="button" onclick="setHistoryFilter('debt')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Pedidos</button>
+                <button id="filter-payment" type="button" onclick="setHistoryFilter('payment')" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-[#0b2730] text-slate-300 border border-[#80ffff]/20 whitespace-nowrap transition">Abonos</button>
             </div>
 
-            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
-                <button type="button" onclick="setHistoryFilter('all')" id="filter-all" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-cyan-500 text-slate-950 whitespace-nowrap transition">Todos</button>
-                <button type="button" onclick="setHistoryFilter('debt')" id="filter-debt" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap transition">Deudas / Diseños</button>
-                <button type="button" onclick="setHistoryFilter('payment')" id="filter-payment" class="filter-chip px-3.5 py-1.5 rounded-full text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap transition">Abonos</button>
-            </div>
+            <input id="historySearch" type="text" oninput="renderHistory()" placeholder="Buscar por cliente, pan/postre o nota..." class="w-full rounded-xl bg-[#0b2730] border border-[#80ffff]/20 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-[#80ffff]">
 
-            <div id="historyList" class="space-y-2.5"></div>
+            <div id="historyList" class="space-y-2"></div>
         </section>
 
-        <!-- PESTAÑA 5: SYNC / EXCEL -->
-        <section id="tab-sync" class="tab-view hidden space-y-5 fade-in">
-            <div class="rounded-2xl bg-slate-800 border border-slate-700/70 p-4 space-y-3">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
-                        </svg>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-semibold text-white">Exportar a Excel / CSV</h3>
-                        <p class="text-xs text-slate-400">Descarga todo tu historial en formato tabla.</p>
-                    </div>
-                </div>
-                <button type="button" onclick="exportToCSV()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-sm transition active:scale-95">
-                    Descargar archivo .CSV (Excel)
-                </button>
+        <!-- TAB 4: CATÁLOGO / AJUSTES -->
+        <section id="tab-products" class="tab-view hidden space-y-5 fade-in">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-[#80ffff]">Catálogo de Repostería</h2>
+                <button type="button" onclick="openProductModal()" class="px-3 py-1.5 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">+ Producto</button>
             </div>
+            <div id="productsList" class="space-y-2"></div>
 
-            <div class="rounded-2xl bg-slate-800 border border-slate-700/70 p-4 space-y-3">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 text-cyan-400 flex items-center justify-center shrink-0">
-                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
-                            </svg>
-                        </div>
-                        <div class="min-w-0">
-                            <h3 class="text-sm font-semibold text-white truncate">Firebase Firestore</h3>
-                            <p id="authUserEmail" class="text-xs text-slate-400 truncate">Sin sesión iniciada (solo local)</p>
-                        </div>
-                    </div>
-                    <span id="authStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-700 text-slate-300 border border-slate-600 shrink-0">Desconectado</span>
-                </div>
-
+            <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-4 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-[#b18afc]">Respaldo y Google Sheets</h3>
                 <div class="flex gap-2">
-                    <button type="button" id="authOpenLoginBtn" onclick="openAuthModal()" class="flex-1 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white text-xs font-semibold transition">Iniciar sesión</button>
-                    <button type="button" id="authLogoutBtn" onclick="logoutFirebaseAuth()" class="hidden flex-1 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs font-semibold transition">Cerrar sesión</button>
-                    <button type="button" onclick="syncWithFirebase()" id="btnSyncNow" disabled class="flex-1 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-40 text-slate-950 text-xs font-semibold transition active:scale-95">Sincronizar ahora</button>
+                    <input id="sheetsUrlInput" type="url" placeholder="URL de Apps Script (opcional)" class="flex-1 rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-[#80ffff]">
+                    <button type="button" onclick="saveSheetsUrl()" class="px-3 py-2 rounded-xl bg-[#05191f] text-[#80ffff] border border-[#80ffff]/30 text-xs font-semibold">Guardar</button>
                 </div>
-                <p id="syncStatus" class="text-[11px] text-slate-400 text-center hidden"></p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnSyncNow" type="button" onclick="syncWithGoogleSheets()" class="py-2.5 rounded-xl bg-[#b18afc]/20 text-[#b18afc] border border-[#b18afc]/40 text-xs font-bold">Sincronizar Sheets</button>
+                    <button type="button" onclick="exportToCSV()" class="py-2.5 rounded-xl bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/35 text-xs font-bold">Exportar CSV</button>
+                </div>
+                <p id="syncStatus" class="hidden text-[11px] text-center"></p>
+                <textarea id="appsScriptCode" class="hidden"></textarea>
             </div>
         </section>
-
     </main>
 
-    <!-- BARRA DE NAVEGACIÓN INFERIOR -->
-    <nav class="fixed bottom-0 left-0 right-0 z-30 bg-slate-900/95 backdrop-blur-lg border-t border-slate-800 nav-safe">
-        <div class="max-w-lg mx-auto grid grid-cols-5 h-16">
-            <button type="button" onclick="openTab('home')" id="nav-home" class="nav-btn flex flex-col items-center justify-center gap-1 text-cyan-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
-                </svg>
-                <span class="text-[10px] font-medium">Inicio</span>
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#05191f]/95 backdrop-blur-md border-t border-[#b18afc]/25 nav-safe">
+        <div class="max-w-xl mx-auto grid grid-cols-4 h-16">
+            <button id="nav-home" type="button" onclick="openTab('home')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#80ffff] text-[11px] font-semibold">
+                <span>Inicio</span>
             </button>
-            <button type="button" onclick="openTab('clients')" id="nav-clients" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
-                </svg>
-                <span class="text-[10px] font-medium">Clientes</span>
+            <button id="nav-clients" type="button" onclick="openTab('clients')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+                <span>Clientes</span>
             </button>
-            <button type="button" onclick="openTab('products')" id="nav-products" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z" />
-                </svg>
-                <span class="text-[10px] font-medium">Servicios</span>
+            <button id="nav-history" type="button" onclick="openTab('history')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+                <span>Historial</span>
             </button>
-            <button type="button" onclick="openTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <span class="text-[10px] font-medium">Historial</span>
-            </button>
-            <button type="button" onclick="openTab('sync')" id="nav-sync" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-400">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-                </svg>
-                <span class="text-[10px] font-medium">Sync</span>
+            <button id="nav-products" type="button" onclick="openTab('products')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+                <span>Productos</span>
             </button>
         </div>
     </nav>
 
-    <!-- MODAL: DETALLE DE CLIENTE -->
-    <div id="clientDetailModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl max-h-[88vh] flex flex-col slide-up">
-            <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-3 min-w-0">
-                    <span id="detailClientColorDot" class="w-3.5 h-3.5 rounded-full bg-cyan-400 shrink-0 ring-4 ring-cyan-500/20"></span>
-                    <div class="min-w-0">
-                        <h3 id="detailClientName" class="text-base font-bold text-white truncate">Cliente</h3>
-                        <p id="detailClientPhone" class="text-xs text-slate-400 truncate"></p>
-                    </div>
-                </div>
-                <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="detailEditClientBtn" class="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white transition" title="Editar cliente">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
-                    </button>
-                    <button type="button" id="detailDeleteClientBtn" class="p-2 rounded-full bg-rose-500/10 text-rose-400 hover:bg-rose-500/20 transition" title="Eliminar cliente">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" /></svg>
-                    </button>
-                    <button type="button" onclick="closeModal('clientDetailModal')" class="p-2 rounded-full bg-slate-800 text-slate-300">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                    </button>
-                </div>
+    <!-- Modal: Cliente -->
+    <div id="newClientModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#b18afc]/35 p-5 space-y-4 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 id="clientModalTitle" class="text-base font-bold text-white">Nuevo Cliente</h3>
+                <button type="button" onclick="closeModal('newClientModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
-
-            <div class="p-5 overflow-y-auto space-y-4">
-                <div class="grid grid-cols-3 gap-2.5 text-center">
-                    <div class="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/60">
-                        <span class="text-[10px] text-slate-400 block">Facturado</span>
-                        <span id="detailBilled" class="text-sm font-bold text-cyan-400">$0.00</span>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/60">
-                        <span class="text-[10px] text-slate-400 block">Abonado</span>
-                        <span id="detailPaid" class="text-sm font-bold text-emerald-400">$0.00</span>
-                    </div>
-                    <div class="p-3 rounded-2xl bg-slate-800/90 border border-slate-700/60">
-                        <span class="text-[10px] text-slate-400 block">Pendiente</span>
-                        <span id="detailPending" class="text-sm font-bold text-amber-400">$0.00</span>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-2 gap-2.5">
-                    <button type="button" id="detailAddDebtBtn" class="py-2.5 px-3 rounded-xl bg-cyan-500 text-slate-950 font-semibold text-xs active:scale-95 transition">+ Diseño / Deuda</button>
-                    <button type="button" id="detailAddPaymentBtn" class="py-2.5 px-3 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold text-xs active:scale-95 transition">+ Registrar Abono</button>
-                </div>
-
+            <form onsubmit="saveClient(event)" class="space-y-3">
+                <input id="clientIdInput" type="hidden">
+                <input id="clientColorInput" type="hidden" value="violet">
                 <div>
-                    <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Movimientos del cliente</h4>
-                    <div id="detailTransactionsList" class="space-y-2"></div>
+                    <label class="block text-xs text-slate-300 mb-1">Nombre</label>
+                    <input id="clientNameInput" type="text" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
-            </div>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Teléfono</label>
+                    <input id="clientPhoneInput" type="text" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1.5">Color distintivo</label>
+                    <div id="clientColorPicker" class="grid grid-cols-6 gap-2"></div>
+                </div>
+                <button id="clientSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Crear Cliente</button>
+            </form>
         </div>
     </div>
 
-    <!-- MODAL: NUEVA DEUDA / DISEÑO -->
-    <div id="debtModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 slide-up">
+    <!-- Modal: Pedido / Cuenta -->
+    <div id="debtModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#b18afc]/35 p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Añadir Diseño / Deuda</h3>
-                <button type="button" onclick="closeModal('debtModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-300">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <h3 class="text-base font-bold text-white">Registrar Pedido</h3>
+                <button type="button" onclick="closeModal('debtModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
             <form onsubmit="saveDebt(event)" class="space-y-3">
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Cliente</label>
-                    <select id="debtClientSelect" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+                    <label class="block text-xs text-slate-300 mb-1">Cliente</label>
+                    <select id="debtClientSelect" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white"></select>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Servicio / Producto de Diseño</label>
-                    <select id="debtProductSelect" onchange="updateDebtPrice()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+                    <label class="block text-xs text-slate-300 mb-1">Producto de repostería</label>
+                    <select id="debtProductSelect" onchange="updateDebtPrice()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white"></select>
                 </div>
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2.5">
                     <div>
-                        <label class="text-xs text-slate-400 block mb-1">Cantidad</label>
-                        <input type="number" min="1" id="debtQty" value="1" oninput="updateDebtPrice()" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        <label class="block text-xs text-slate-300 mb-1">Cantidad</label>
+                        <input id="debtQty" type="number" min="1" value="1" oninput="updateDebtPrice()" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                     </div>
                     <div>
-                        <label class="text-xs text-slate-400 block mb-1">Total Deuda (USD)</label>
-                        <input type="number" step="0.01" min="0" id="debtTotal" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-cyan-400 focus:outline-none focus:border-cyan-500">
+                        <label class="block text-xs text-slate-300 mb-1">Total USD</label>
+                        <input id="debtTotal" type="number" step="0.01" min="0" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#80ffff] font-bold">
                     </div>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Nota / Detalles (opcional)</label>
-                    <input type="text" id="debtNote" placeholder="Ej: Cambios de color, entrega viernes..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                    <label class="block text-xs text-slate-300 mb-1">Estado</label>
+                    <select id="debtStatus" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                        <option value="in_progress">En preparación</option>
+                        <option value="completed">Entregado</option>
+                    </select>
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 active:scale-95 transition">Guardar Diseño / Deuda</button>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Nota (ej. tamaño 45 cm, sin pasas)</label>
+                    <input id="debtNote" type="text" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Guardar Pedido</button>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: NUEVO / EDITAR CLIENTE -->
-    <div id="newClientModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 slide-up">
-            <div class="flex items-center justify-between">
-                <h3 id="clientModalTitle" class="text-base font-bold text-white">Nuevo Cliente</h3>
-                <button type="button" onclick="closeModal('newClientModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-300">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-            </div>
-            <form onsubmit="saveClient(event)" class="space-y-3">
-                <input type="hidden" id="clientIdInput">
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Nombre del Cliente o Marca</label>
-                    <input type="text" id="clientNameInput" required placeholder="Ej: Café Central, Juan Pérez..." class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Teléfono / WhatsApp (opcional)</label>
-                    <input type="text" id="clientPhoneInput" placeholder="Ej: 0414-0000000" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-2">Color identificador</label>
-                    <input type="hidden" id="clientColorInput" value="cyan">
-                    <div id="clientColorPicker" class="grid grid-cols-6 gap-2.5"></div>
-                </div>
-                <button type="submit" id="clientSubmitBtn" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm active:scale-95 transition">Crear Cliente</button>
-            </form>
-        </div>
-    </div>
-
-    <!-- MODAL: REGISTRAR ABONO -->
-    <div id="paymentModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 slide-up">
+    <!-- Modal: Abono -->
+    <div id="paymentModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#80ffff]/35 p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
                 <h3 class="text-base font-bold text-white">Registrar Abono</h3>
-                <button type="button" onclick="closeModal('paymentModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-300">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <button type="button" onclick="closeModal('paymentModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
             <form onsubmit="savePayment(event)" class="space-y-3">
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Cliente</label>
-                    <select id="paymentClientSelect" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></select>
+                    <label class="block text-xs text-slate-300 mb-1">Cliente</label>
+                    <select id="paymentClientSelect" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white"></select>
                 </div>
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Monto del Abono (USD)</label>
-                    <input type="number" step="0.01" min="0.01" id="paymentAmount" placeholder="0.00" required class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-base font-bold text-emerald-400 focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs text-slate-300 mb-1">Monto USD</label>
+                    <input id="paymentAmount" type="number" step="0.01" min="0.01" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-emerald-300 font-bold">
                 </div>
-                <div>
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 active:scale-95 transition">Guardar Abono</button>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] font-bold text-sm">Guardar Abono</button>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: PRODUCTO (CREAR / EDITAR) -->
-    <div id="productModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="w-full max-w-lg bg-slate-900 border-t sm:border border-slate-700 rounded-t-3xl sm:rounded-3xl p-5 space-y-4 slide-up">
+    <!-- Modal: Producto -->
+    <div id="productModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md rounded-2xl bg-[#0b2730] border border-[#b18afc]/35 p-5 space-y-4 slide-up">
             <div class="flex items-center justify-between">
-                <h3 id="productModalTitle" class="text-base font-bold text-white">Nuevo Servicio</h3>
-                <button type="button" onclick="closeModal('productModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-300">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
+                <h3 id="productModalTitle" class="text-base font-bold text-white">Nuevo Producto</h3>
+                <button type="button" onclick="closeModal('productModal')" class="text-slate-400 hover:text-white">✕</button>
             </div>
             <form onsubmit="saveProduct(event)" class="space-y-3">
-                <input type="hidden" id="productIdInput">
+                <input id="productIdInput" type="hidden">
                 <div>
-                    <label class="text-xs text-slate-400 block mb-1">Nombre del Servicio / Diseño</label>
-                    <input type="text" id="productNameInput" required placeholder="Ej: Flyer Promocional" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                    <label class="block text-xs text-slate-300 mb-1">Nombre</label>
+                    <input id="productNameInput" type="text" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">Categoría</label>
-                        <input type="text" id="productCategoryInput" placeholder="Ej: Redes, Textil" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                    </div>
-                    <div>
-                        <label class="text-xs text-slate-400 block mb-1">Precio (USD)</label>
-                        <input type="number" step="0.01" min="0" id="productPriceInput" required placeholder="10.00" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm font-bold text-cyan-400 focus:outline-none focus:border-cyan-500">
-                    </div>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Categoría</label>
+                    <input id="productCategoryInput" type="text" placeholder="Ej. Repostería, Tortas, Dulces" class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-white">
                 </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm active:scale-95 transition">Guardar Servicio</button>
+                <div>
+                    <label class="block text-xs text-slate-300 mb-1">Precio USD</label>
+                    <input id="productPriceInput" type="number" step="0.01" min="0" required class="w-full rounded-xl bg-[#05191f] border border-slate-700 px-3 py-2 text-sm text-[#80ffff] font-bold">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-[#b18afc] text-[#05191f] font-bold text-sm">Guardar Producto</button>
             </form>
         </div>
     </div>
 
-    <!-- MODAL: CONFIRMACIÓN PARA ELIMINAR CLIENTE -->
-    <!-- modal -->
-    <div id="confirmDeleteModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 slide-up">
-            <div class="space-y-1.5">
-                <h3 id="confirmDeleteTitle" class="text-base font-bold text-white">Eliminar cliente</h3>
-                <p id="confirmDeleteMessage" class="text-xs text-slate-400 leading-relaxed">¿Seguro que deseas eliminar este cliente y sus movimientos?</p>
+    <!-- Modal: Detalle Cliente -->
+    <div id="clientDetailModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+        <div class="w-full max-w-md max-h-[88vh] overflow-y-auto rounded-2xl bg-[#0b2730] border border-[#80ffff]/30 p-5 space-y-4 slide-up">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="detailClientColorDot" class="w-3.5 h-3.5 rounded-full bg-[#b18afc] shrink-0"></span>
+                    <div class="min-w-0">
+                        <h3 id="detailClientName" class="text-base font-bold text-white truncate">Cliente</h3>
+                        <p id="detailClientPhone" class="text-xs text-slate-400"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="detailEditClientBtn" type="button" class="px-2 py-1 rounded-lg bg-[#05191f] text-xs text-[#80ffff]">Editar</button>
+                    <button id="detailDeleteClientBtn" type="button" class="px-2 py-1 rounded-lg bg-rose-500/15 text-xs text-rose-300">Borrar</button>
+                    <button type="button" onclick="closeModal('clientDetailModal')" class="px-2 py-1 text-slate-400 hover:text-white">✕</button>
+                </div>
             </div>
-            <div class="flex gap-2.5">
-                <button type="button" onclick="closeModal('confirmDeleteModal')" class="flex-1 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition">Cancelar</button>
-                <button type="button" id="confirmDeleteActionBtn" class="flex-1 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-white text-xs font-bold transition">Eliminar</button>
+
+            <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
+                    <p class="text-[10px] text-slate-400">Pedidos</p>
+                    <p id="detailBilled" class="text-sm font-bold text-[#80ffff]">$0.00</p>
+                </div>
+                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
+                    <p class="text-[10px] text-slate-400">Abonado</p>
+                    <p id="detailPaid" class="text-sm font-bold text-emerald-300">$0.00</p>
+                </div>
+                <div class="rounded-xl bg-[#05191f] p-2.5 border border-slate-800">
+                    <p class="text-[10px] text-slate-400">Pendiente</p>
+                    <p id="detailPending" class="text-sm font-bold text-[#b18afc]">$0.00</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <button id="detailAddDebtBtn" type="button" class="py-2 rounded-xl bg-[#b18afc] text-[#05191f] text-xs font-bold">+ Pedido</button>
+                <button id="detailAddPaymentBtn" type="button" class="py-2 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Abono</button>
+            </div>
+
+            <div id="detailTransactionsList" class="space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmación Borrar -->
+    <div id="confirmDeleteModal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+        <div class="w-full max-w-sm rounded-2xl bg-[#0b2730] border border-rose-500/40 p-5 space-y-4">
+            <h3 id="confirmDeleteTitle" class="text-base font-bold text-white">Confirmar</h3>
+            <p id="confirmDeleteMessage" class="text-xs text-slate-300"></p>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeModal('confirmDeleteModal')" class="py-2 rounded-xl bg-[#05191f] text-slate-300 text-xs font-semibold">Cancelar</button>
+                <button id="confirmDeleteActionBtn" type="button" class="py-2 rounded-xl bg-rose-500 text-white text-xs font-bold">Eliminar</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL: INICIO DE SESIÓN FIREBASE -->
-    <div id="firebaseAuthModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="w-full max-w-sm bg-slate-900 border border-slate-700 rounded-3xl p-5 space-y-4 slide-up">
-            <div class="flex items-center justify-between">
-                <h3 class="text-base font-bold text-white">Acceso Firebase</h3>
-                <button type="button" onclick="closeModal('firebaseAuthModal')" class="p-1.5 rounded-full bg-slate-800 text-slate-300">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                </button>
-            </div>
-            <form onsubmit="submitAuthLogin(event)" class="space-y-3">
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Correo electrónico</label>
-                    <input type="email" id="authEmailInput" required autocomplete="email" placeholder="tu@correo.com" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                </div>
-                <div>
-                    <label class="text-xs text-slate-400 block mb-1">Contraseña</label>
-                    <input type="password" id="authPasswordInput" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
-                </div>
-                <p id="authErrorMsg" class="hidden text-xs text-rose-400"></p>
-                <button type="submit" id="authSubmitBtn" class="w-full py-3 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm active:scale-95 transition">Iniciar sesión</button>
-            </form>
-        </div>
-    </div>
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#b18afc] text-[#05191f] text-xs font-bold shadow-xl"></div>
 
-    <!-- TOAST -->
-    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-medium text-white shadow-2xl"></div>
-    <script src="./app.js" defer></script>
-    <script type="module" src="./firebase-auth.js"></script>
-    <script type="module" src="./firebase-sync.js"></script>
+    <script src="./app.js"></script>
 </body>
 </html>

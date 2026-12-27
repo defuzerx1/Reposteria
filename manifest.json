@@ -1,21 +1,23 @@
 {
-  "name": "Registro Diseños",
-  "short_name": "Diseños",
+  "name": "Pastry App",
+  "short_name": "Pastry App",
+  "description": "Gestión de pedidos, lotes, clientes y cuentas de repostería.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0f17",
-  "theme_color": "#0b0f17",
+  "orientation": "portrait",
+  "background_color": "#05191f",
+  "theme_color": "#05191f",
   "icons": [
     {
-      "src": "./icon-192.png",
-      "sizes": "192x192",
+      "src": "./icon-128.png",
+      "sizes": "128x128",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
-      "sizes": "512x512",
+      "src": "./icon-128.png",
+      "sizes": "128x128",
       "type": "image/png",
       "purpose": "maskable"
     }
