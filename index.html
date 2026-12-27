@@ -18,7 +18,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./styles.css">
 </head>
-<body class="bg-[#05191f] text-slate-100 min-h-screen antialiased selection:bg-[#b18afc]/30">
+<body class="bg-[#05191f] text-slate-100 min-h-screen antialiased selection:bg-[#b18afc]/30 pb-safe">
 
     <!-- Top Header -->
     <header class="sticky top-0 z-30 bg-[#05191f]/90 backdrop-blur-md border-b border-[#b18afc]/20">
@@ -46,6 +46,19 @@
 
         <!-- TAB 1: INICIO -->
         <section id="tab-home" class="tab-view space-y-5 fade-in">
+            <!-- Contadores de pedidos por porciones -->
+            <div id="homeOrderCounters" class="grid grid-cols-2 gap-2.5">
+                <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/25 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">Pedidos por entregar</p>
+                    <p id="homeOrdersToDeliver" class="text-xl font-bold text-[#80ffff]">0</p>
+                </div>
+                <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/25 p-3">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">Pedidos por cobrar</p>
+                    <p id="homeOrdersToCollect" class="text-xl font-bold text-[#b18afc]">0</p>
+                    <p id="homeUnpaidPortions" class="text-[10px] text-slate-400">0 porciones sin cobrar</p>
+                </div>
+            </div>
+
             <!-- KPIs -->
             <div class="grid grid-cols-3 gap-2.5">
                 <div class="rounded-2xl bg-[#0b2730] border border-[#80ffff]/20 p-3">
@@ -191,13 +204,56 @@
                 <p id="syncStatus" class="hidden text-[11px] text-center"></p>
             </div>
         </section>
+
+        <!-- TAB 6: PEDIDOS POR PORCIONES -->
+        <section id="tab-orders" class="tab-view hidden space-y-3 fade-in">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="text-base font-bold text-white">Pedidos por porciones</h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="ordersDateFilterBadge" onclick="clearCalendarDateFilter()" class="hidden px-2.5 py-1 rounded-full text-[11px] bg-[#80ffff]/15 text-[#80ffff] border border-[#80ffff]/30"></button>
+                    <button type="button" onclick="openOrderModal()" class="px-3 py-1.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">+ Pedido</button>
+                </div>
+            </div>
+            <select id="ordersStatusFilter" onchange="renderOrdersTab()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
+                <option value="all">Todos los estados</option>
+                <option value="por_preparar">Por preparar</option>
+                <option value="listo_retirar">Listo de retirar</option>
+                <option value="entregado">Entregado</option>
+            </select>
+            <div id="ordersList" class="space-y-2.5"></div>
+        </section>
+
+        <!-- TAB 7: CALENDARIO MENSUAL -->
+        <section id="tab-calendar" class="tab-view hidden space-y-3 fade-in">
+            <div class="rounded-2xl bg-[#0b2730] border border-[#b18afc]/30 p-4 flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] uppercase tracking-wider text-slate-400">Estimado de ventas este mes</p>
+                    <p id="calendarEstimatedSales" class="text-xl font-bold text-[#80ffff]">$0.00</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="changeCalendarMonth(-1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff]">‹</button>
+                    <span id="calendarMonthLabel" class="text-xs font-bold capitalize text-white"></span>
+                    <button type="button" onclick="changeCalendarMonth(1)" class="px-2.5 py-1 rounded-lg bg-[#05191f] text-[#80ffff]">›</button>
+                </div>
+            </div>
+            <div class="grid grid-cols-7 gap-1.5 text-center text-[10px] text-slate-400">
+                <span>Dom</span><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span>
+            </div>
+            <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+        </section>
     </main>
 
     <!-- Bottom Navigation -->
     <nav class="fixed bottom-0 inset-x-0 z-30 bg-[#05191f]/95 backdrop-blur-md border-t border-[#b18afc]/25 nav-safe">
-        <div class="max-w-xl mx-auto grid grid-cols-5 h-16">
+        <div class="max-w-xl mx-auto grid grid-cols-7 h-16">
             <button id="nav-home" type="button" onclick="openTab('home')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-[#80ffff] text-[11px] font-semibold">
                 <span>Inicio</span>
+            </button>
+            <button id="nav-orders" type="button" onclick="openTab('orders')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+                <span>Pedidos</span>
+            </button>
+            <button id="nav-calendar" type="button" onclick="openTab('calendar')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
+                <span>Calendario</span>
             </button>
             <button id="nav-clients" type="button" onclick="openTab('clients')" class="nav-btn flex flex-col items-center justify-center gap-0.5 text-slate-400 text-[11px] font-semibold">
                 <span>Clientes</span>
@@ -213,6 +269,43 @@
             </button>
         </div>
     </nav>
+
+    <!-- Modal: Pedido separado en porciones por cliente -->
+    <div id="orderModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-end sm:items-center justify-center p-3">
+        <form onsubmit="saveOrder(event)" class="w-full max-w-md rounded-2xl bg-[#05191f] border border-[#80ffff]/30 p-4 space-y-3 slide-up">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Nuevo pedido por porciones</h3>
+                <button type="button" onclick="closeModal('orderModal')" class="text-slate-400">✕</button>
+            </div>
+            <select id="orderRecipeSelect" onchange="onOrderRecipeChange()" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white"></select>
+            <input id="orderTitleInput" type="text" required placeholder="Ej. Torta Tres Leches" class="w-full rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+            <div class="grid grid-cols-2 gap-2">
+                <input id="orderTotalPortionsInput" type="number" min="1" value="12" oninput="renderOrderSplitsDraft()" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                <input id="orderPricePerPortionInput" type="number" step="0.01" min="0" value="2.50" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <input id="orderDeliveryDateInput" type="date" required class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white" />
+                <select id="orderStatusInput" class="rounded-xl bg-[#0b2730] border border-slate-700 px-3 py-2 text-xs text-white">
+                    <option value="por_preparar">Por preparar</option>
+                    <option value="listo_retirar">Listo de retirar</option>
+                    <option value="entregado">Entregado</option>
+                </select>
+            </div>
+            <div class="rounded-xl bg-[#05191f] border border-[#b18afc]/25 p-2.5 space-y-2">
+                <div class="flex items-center justify-between text-[11px]">
+                    <span class="text-slate-300 font-semibold">Reparto por cliente</span>
+                    <span id="orderRemainingPortionsLabel" class="text-[#80ffff]">Restantes por asignar: 12 / 12</span>
+                </div>
+                <div class="flex gap-1.5">
+                    <select id="orderClientSelect" class="flex-1 rounded-lg bg-[#0b2730] border border-slate-700 px-2 py-1.5 text-xs text-white"></select>
+                    <input id="orderSplitPortionsInput" type="number" min="1" value="4" class="w-20 rounded-lg bg-[#0b2730] border border-slate-700 px-2 py-1.5 text-xs text-white" />
+                    <button type="button" onclick="addOrderSplitDraft()" class="px-2.5 py-1.5 rounded-lg bg-[#b18afc] text-[#05191f] text-xs font-bold">+</button>
+                </div>
+                <div id="orderSplitsDraftList" class="space-y-1"></div>
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl bg-[#80ffff] text-[#05191f] text-xs font-bold">Guardar pedido</button>
+        </form>
+    </div>
 
     <!-- Modal: Cliente -->
     <div id="newClientModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
