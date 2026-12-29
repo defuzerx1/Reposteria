@@ -455,10 +455,12 @@
           totalRemaining += st.remaining;
         });
         const recipe = this.getRecipe(order.recipeId);
-        const fixedTotal = Number(order.totalPortions) || (recipe ? Number(recipe.portions) : assignedPortions);
+        const batches = Math.max(1, Number(order.batches) || 1);
+        const fixedTotal = Number(order.totalPortions) || (recipe ? Number(recipe.portions) * batches : assignedPortions);
         const availablePortions = Math.max(0, fixedTotal - assignedPortions);
-        const recipeCost = recipe ? this.calcRecipeEconomics(recipe).totalCost : 0;
+        const recipeCost = recipe ? this.calcRecipeEconomics(recipe).totalCost * batches : 0;
         return {
+          batches,
           fixedTotal,
           assignedPortions,
           availablePortions,
@@ -716,31 +718,7 @@
                   <h2 class="text-sm font-bold text-white">Órdenes de Compra Pendientes</h2>
                   <span class="text-xs font-semibold text-lila-400">${pendingPOs.length} pendiente${pendingPOs.length === 1 ? '' : 's'}</span>
                 </div>
-                ${pendingPOs.map(po => {
-                  const totalPO = po.items.reduce((acc, it) => acc + (Number(it.subtotalCost) || 0), 0);
-                  return `
-                    <div class="bg-card border border-lila-500/40 rounded-2xl p-3.5 space-y-2">
-                      <div class="flex items-center justify-between gap-2">
-                        <div>
-                          <p class="text-xs font-bold text-lila-300">${po.title || 'Orden de compra de insumos'}</p>
-                          <p class="text-[11px] text-slate-400">${po.items.length} insumo(s) · Est: <b class="text-white">${money(totalPO)}</b></p>
-                        </div>
-                        <button onclick="App.receivePurchaseOrder('${po.id}')" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/30 transition">
-                          Marcar recibida
-                        </button>
-                      </div>
-                      <ul class="text-[11px] text-slate-300 space-y-1 pl-3 list-disc">
-                        ${po.items.map(it => {
-                          const sup = DB.getSupply(it.supplyId);
-                          const pres = it.presentationsToBuy || Math.ceil((it.missing || it.qty) / (sup?.presentationSize || 1));
-                          const size = it.presentationSize || sup?.presentationSize || 1;
-                          const unit = it.unit || sup?.unit || '';
-                          return `<li>${sup ? sup.name : it.name}: faltan ${it.missing || it.qty} ${unit} → <span class="font-bold text-white">Comprar ${pres} pres. (${size} ${unit})</span> - Subtotal: <b class="text-lila-300">${money(it.subtotalCost || 0)}</b></li>`;
-                        }).join('')}
-                      </ul>
-                    </div>
-                  `;
-                }).join('')}
+                ${pendingPOs.map(po => this.renderPOCard(po)).join('')}
               </section>
             ` : ''}
 
@@ -751,22 +729,22 @@
                 <button onclick="App.switchTab('clientes')" class="text-xs font-semibold text-lila-400 hover:text-lila-300">Ver todos</button>
               </div>
               ${clientsWithDebt.length === 0 ? `
-                <div class="bg-card border border-cardBorder rounded-2xl p-5 text-center text-xs text-slate-400">
+                <div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">
                   ¡Todo al día! Ningún cliente tiene saldo pendiente.
                 </div>
               ` : clientsWithDebt.map(({ client, debt }) => {
                 const col = getColorObj(client.color);
                 return `
-                  <div class="bg-card border border-cardBorder rounded-2xl p-3 flex items-center justify-between relative overflow-hidden">
+                  <div class="bg-card border border-cardBorder rounded-2xl p-3 flex items-center justify-between gap-2 relative overflow-hidden">
                     <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${col.hex};"></div>
-                    <div class="flex items-center gap-3 pl-2.5">
-                      <span class="w-3 h-3 rounded-full" style="background:${col.hex};"></span>
-                      <div>
-                        <p class="text-sm font-bold text-white">${client.name}</p>
-                        <p class="text-[11px] text-slate-400">${client.phone || 'Sin teléfono'}</p>
+                    <div class="flex items-center gap-2.5 pl-2 min-w-0">
+                      <span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${col.hex};"></span>
+                      <div class="min-w-0">
+                        <p class="text-sm font-bold text-white truncate">${client.name}</p>
+                        <p class="text-[11px] text-slate-400 truncate">${client.phone || 'Sin teléfono'}</p>
                       </div>
                     </div>
-                    <button onclick="App.openPaymentModal('${client.id}')" class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25">
+                    <button onclick="App.openPaymentModal('${client.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 flex-shrink-0">
                       Debe ${money(debt)}
                     </button>
                   </div>
@@ -775,6 +753,238 @@
             </section>
           </div>
         `;
+      },
+
+      renderPOCard(po) {
+        const items = po.items || [];
+        const checkedCount = items.filter(it => it.checked).length;
+        const totalPO = items.reduce((acc, it) => acc + (Number(it.subtotalCost) || 0), 0);
+        const isComplete = items.length > 0 && checkedCount === items.length;
+        const pct = items.length > 0 ? Math.round((checkedCount / items.length) * 100) : 0;
+
+        return `
+          <div class="bg-card border ${isComplete ? 'border-emerald-500/40' : 'border-lila-500/40'} rounded-2xl p-3.5 space-y-2.5 hover:border-lila-400/70 transition">
+            <div onclick="App.openPOChecklistModal('${po.id}')" class="cursor-pointer space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-xs font-bold ${isComplete ? 'text-emerald-300' : 'text-lila-300'} truncate">${po.title || 'Orden de compra de insumos'}</p>
+                  <p class="text-[11px] text-slate-400 mt-0.5">${checkedCount}/${items.length} comprados · Est: <b class="text-white">${money(totalPO)}</b></p>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold flex-shrink-0 ${isComplete ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
+                  ${isComplete ? 'Completada' : 'En tienda'}
+                </span>
+              </div>
+              <div class="w-full h-1.5 bg-bgBase rounded-full overflow-hidden">
+                <div class="h-full transition-all duration-300 ${isComplete ? 'bg-emerald-400' : 'bg-lila-500'}" style="width:${pct}%;"></div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 pt-1 border-t border-cardBorder/80">
+              <button onclick="App.openPOChecklistModal('${po.id}')" class="flex-1 py-1.5 rounded-xl bg-lila-500/15 border border-lila-500/40 text-[11px] font-semibold text-lila-300 hover:bg-lila-500/25">
+                Abrir checklist
+              </button>
+              <button onclick="App.openEditPOModal('${po.id}')" title="Editar orden" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              </button>
+              <button onclick="App.deletePurchaseOrder('${po.id}')" title="Borrar orden" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+        `;
+      },
+
+      openPOChecklistModal(poId) {
+        const po = DB.data.purchaseOrders.find(x => x.id === poId);
+        if (!po) return;
+        const items = po.items || [];
+        const checkedCount = items.filter(it => it.checked).length;
+        const totalPO = items.reduce((acc, it) => acc + (Number(it.subtotalCost) || 0), 0);
+
+        const html = `
+          <div class="space-y-3">
+            <div class="bg-card border border-cardBorder rounded-xl p-3 flex items-center justify-between text-xs">
+              <div>
+                <p class="font-bold text-white">${po.title || 'Orden de compra'}</p>
+                <p class="text-slate-400 text-[11px]">Marca cada insumo al comprarlo para sumarlo al stock</p>
+              </div>
+              <div class="text-right flex-shrink-0">
+                <p class="font-bold text-lila-300">${checkedCount}/${items.length}</p>
+                <p class="text-[10px] text-slate-400">Est: ${money(totalPO)}</p>
+              </div>
+            </div>
+            ${po.notes ? `<p class="text-xs text-slate-300 bg-bgBase border border-cardBorder rounded-xl p-2.5">${po.notes}</p>` : ''}
+            <div class="space-y-2">
+              ${items.length === 0 ? `<p class="text-xs text-slate-400 text-center py-3">Esta orden no tiene insumos.</p>` : items.map((it, idx) => {
+                const sup = DB.getSupply(it.supplyId);
+                const pres = Number(it.presentationsToBuy) || 1;
+                const size = Number(it.presentationSize) || (sup?.presentationSize || 1);
+                const unit = it.unit || sup?.unit || '';
+                const addTotal = Number((pres * size).toFixed(2));
+                return `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${it.checked ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-bgBase border-cardBorder hover:border-lila-500/40'}">
+                    <input
+                      type="checkbox"
+                      ${it.checked ? 'checked' : ''}
+                      onchange="App.togglePOItem('${po.id}', ${idx}, this.checked)"
+                      class="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer flex-shrink-0"
+                    />
+                    <div class="flex-1 min-w-0">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold ${it.checked ? 'line-through text-slate-400' : 'text-white'}">${sup ? sup.name : it.name}</span>
+                        <span class="text-xs font-semibold text-lila-300">${money(it.subtotalCost || 0)}</span>
+                      </div>
+                      <p class="text-[11px] text-slate-400 mt-0.5">
+                        Comprar <b>${pres} pres.</b> (${size} ${unit} c/u) = <b>+${addTotal} ${unit}</b>
+                        ${it.checked ? `<span class="text-emerald-400 font-semibold ml-1">· En stock ✓</span>` : ''}
+                      </p>
+                    </div>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+            <div class="flex gap-2 pt-1">
+              <button onclick="App.openEditPOModal('${po.id}')" class="flex-1 py-2.5 rounded-xl bg-bgBase border border-cardBorder text-xs font-semibold text-slate-200 hover:border-lila-500/50">
+                Editar orden
+              </button>
+              <button onclick="App.deletePurchaseOrder('${po.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-semibold text-rose-300 hover:bg-rose-500/25">
+                Borrar orden
+              </button>
+            </div>
+          </div>
+        `;
+        UI.openModal('Checklist de Compra', html);
+      },
+
+      togglePOItem(poId, itemIdx, isChecked) {
+        const po = DB.data.purchaseOrders.find(x => x.id === poId);
+        if (!po || !po.items[itemIdx]) return;
+        const item = po.items[itemIdx];
+        if (Boolean(item.checked) === Boolean(isChecked)) return;
+
+        const sup = DB.getSupply(item.supplyId);
+        const pres = Number(item.presentationsToBuy) || 1;
+        const size = Number(item.presentationSize) || (sup?.presentationSize || 1);
+        const qtyDelta = Number((pres * size).toFixed(2));
+
+        item.checked = Boolean(isChecked);
+        if (sup) {
+          const current = Number(sup.stock) || 0;
+          sup.stock = Math.max(0, Number((isChecked ? current + qtyDelta : current - qtyDelta).toFixed(2)));
+          sup.updatedAt = Date.now();
+        }
+
+        const allDone = po.items.length > 0 && po.items.every(x => x.checked);
+        po.status = allDone ? 'completada' : 'pendiente';
+        po.updatedAt = Date.now();
+        DB.save();
+
+        UI.toast(isChecked ? `Sumado +${qtyDelta} ${item.unit || sup?.unit || ''} al stock` : `Descontado -${qtyDelta} ${item.unit || sup?.unit || ''} del stock`, isChecked ? 'success' : 'info');
+        this.openPOChecklistModal(poId);
+        this.render();
+      },
+
+      openEditPOModal(poId) {
+        const po = DB.data.purchaseOrders.find(x => x.id === poId);
+        if (!po) return;
+        this.draftPOItems = JSON.parse(JSON.stringify(po.items || []));
+
+        const html = `
+          <form id="editPOForm" class="space-y-4">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Título</label>
+              <input name="title" required value="${po.title || ''}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Notas (opcional)</label>
+              <input name="notes" value="${po.notes || ''}" placeholder="Ej: Comprar en el supermercado..." class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
+            </div>
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-bold text-lila-300 uppercase">Insumos a comprar</label>
+                <button type="button" onclick="App.addDraftPOItem()" class="px-2.5 py-1 rounded-lg bg-lila-500/20 border border-lila-500/40 text-[11px] font-semibold text-lila-300">+ Añadir insumo</button>
+              </div>
+              <div id="draftPOItemsContainer" class="space-y-2"></div>
+            </div>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
+              Guardar cambios
+            </button>
+          </form>
+        `;
+        UI.openModal('Editar Orden de Compra', html);
+        this.renderDraftPOItems();
+
+        document.getElementById('editPOForm').onsubmit = (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          po.title = fd.get('title').trim();
+          po.notes = fd.get('notes').trim();
+          po.items = this.draftPOItems.map(it => {
+            const sup = DB.getSupply(it.supplyId);
+            const pres = Math.max(1, Number(it.presentationsToBuy) || 1);
+            const size = sup ? (Number(sup.presentationSize) || 1) : (Number(it.presentationSize) || 1);
+            const price = sup ? (Number(sup.presentationPrice) || 0) : 0;
+            return {
+              ...it,
+              name: sup ? sup.name : it.name,
+              unit: sup ? sup.unit : it.unit,
+              presentationSize: size,
+              presentationsToBuy: pres,
+              qty: pres * size,
+              subtotalCost: Number((pres * price).toFixed(2))
+            };
+          });
+          po.status = po.items.length > 0 && po.items.every(x => x.checked) ? 'completada' : 'pendiente';
+          po.updatedAt = Date.now();
+          DB.save();
+          UI.closeModal();
+          UI.toast('Orden de compra actualizada');
+          this.render();
+        };
+      },
+
+      addDraftPOItem() {
+        if (DB.data.supplies.length === 0) {
+          UI.toast('No hay insumos registrados', 'error');
+          return;
+        }
+        const sup = DB.data.supplies[0];
+        this.draftPOItems.push({
+          supplyId: sup.id,
+          name: sup.name,
+          unit: sup.unit,
+          missing: sup.presentationSize,
+          presentationSize: sup.presentationSize,
+          presentationsToBuy: 1,
+          qty: sup.presentationSize,
+          subtotalCost: sup.presentationPrice,
+          checked: false
+        });
+        this.renderDraftPOItems();
+      },
+
+      renderDraftPOItems() {
+        const container = document.getElementById('draftPOItemsContainer');
+        if (!container) return;
+        container.innerHTML = this.draftPOItems.map((it, idx) => `
+          <div class="flex items-center gap-1.5">
+            <select onchange="App.draftPOItems[${idx}].supplyId = this.value;" class="flex-1 bg-bgBase border border-cardBorder rounded-xl px-2 py-2 text-[11px] text-white outline-none">
+              ${DB.data.supplies.map(s => `<option value="${s.id}" ${s.id === it.supplyId ? 'selected' : ''}>${s.name} (${s.presentationSize} ${s.unit})</option>`).join('')}
+            </select>
+            <input type="number" min="1" value="${it.presentationsToBuy || 1}" oninput="App.draftPOItems[${idx}].presentationsToBuy = Math.max(1, Number(this.value) || 1);" class="w-16 bg-bgBase border border-cardBorder rounded-xl px-2 py-2 text-[11px] font-bold text-white text-center outline-none" title="Presentaciones" />
+            <button type="button" onclick="App.draftPOItems.splice(${idx},1); App.renderDraftPOItems();" class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-bold">×</button>
+          </div>
+        `).join('');
+      },
+
+      deletePurchaseOrder(poId) {
+        const po = DB.data.purchaseOrders.find(x => x.id === poId);
+        UI.confirm(`¿Eliminar la orden de compra <b>${po?.title || ''}</b>? Esta acción no se puede deshacer.`, () => {
+          DB.data.purchaseOrders = DB.data.purchaseOrders.filter(x => x.id !== poId);
+          DB.save();
+          UI.closeModal();
+          this.render();
+          UI.toast('Orden de compra eliminada', 'info');
+        });
       },
 
       /* ---------------------------------------------------------------
@@ -1229,6 +1439,7 @@
         DB.data.purchaseOrders.push({
           id: uid('po'),
           title: `Compra para ${recipe.name} (${batches} tanda${batches === 1 ? '' : 's'})`,
+          notes: '',
           items: missing.map(m => ({
             supplyId: m.supplyId,
             name: m.name,
@@ -1237,10 +1448,12 @@
             presentationSize: m.presentationSize,
             presentationsToBuy: m.presentationsToBuy,
             qty: m.presentationsToBuy * m.presentationSize,
-            subtotalCost: m.subtotalCost
+            subtotalCost: m.subtotalCost,
+            checked: false
           })),
           status: 'pendiente',
-          createdAt: Date.now()
+          createdAt: Date.now(),
+          updatedAt: Date.now()
         });
         DB.save();
         UI.closeModal();
@@ -1270,48 +1483,77 @@
        * VISTA 4: INSUMOS (PRESENTACIÓN Y COSTO UNITARIO AUTOMÁTICO)
        * --------------------------------------------------------------- */
       renderSupplies() {
+        const pos = DB.data.purchaseOrders || [];
         return `
-          <div class="animate-fade space-y-3">
-            <div class="flex items-center justify-between">
-              <div>
-                <h2 class="text-base font-bold text-white">Insumos y Presentaciones</h2>
-                <p class="text-[11px] text-slate-400">Costo unitario calculado automáticamente</p>
+          <div class="animate-fade space-y-4">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h2 class="text-base font-bold text-white">Insumos y Presentaciones</h2>
+                  <p class="text-[11px] text-slate-400">Costo unitario calculado automáticamente</p>
+                </div>
+                <button onclick="App.openSupplyModal()" class="glow-lila-sm px-3.5 py-2 rounded-xl bg-lila-500 hover:bg-lila-400 text-white text-xs font-bold flex items-center gap-1.5">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Agregar
+                </button>
               </div>
-              <button onclick="App.openSupplyModal()" class="glow-lila-sm px-3.5 py-2 rounded-xl bg-lila-500 hover:bg-lila-400 text-white text-xs font-bold flex items-center gap-1.5">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                Agregar
-              </button>
+
+              ${DB.data.supplies.map(s => {
+                const isLow = Number(s.stock) <= Number(s.minStock || 0);
+                const unitCost = DB.getSupplyUnitCost(s);
+                return `
+                  <div class="bg-card border ${isLow ? 'border-amber-500/50' : 'border-cardBorder'} rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <p class="text-sm font-bold text-white truncate">${s.name}</p>
+                        ${isLow ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Stock bajo</span>` : ''}
+                      </div>
+                      <p class="text-[11px] text-slate-400 mt-0.5">
+                        Presentación: <b class="text-slate-200">${s.presentationSize} ${s.unit}</b> a <b class="text-lila-300">${money(s.presentationPrice)}</b> (${money4(unitCost)}/${s.unit})
+                      </p>
+                      <p class="text-xs text-slate-400 mt-0.5">
+                        Stock actual: <span class="text-white font-bold">${s.stock} ${s.unit}</span>
+                      </p>
+                    </div>
+                    <div class="flex items-center gap-1.5 flex-shrink-0">
+                      <button onclick="App.adjustSupply('${s.id}', -100)" class="w-7 h-7 rounded-lg bg-bgBase border border-cardBorder text-slate-300 hover:text-white text-xs font-bold">-</button>
+                      <button onclick="App.adjustSupply('${s.id}', 100)" class="w-7 h-7 rounded-lg bg-lila-500/15 border border-lila-500/40 text-lila-300 text-xs font-bold">+</button>
+                      <button onclick="App.openSupplyModal('${s.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                      </button>
+                      <button onclick="App.deleteSupply('${s.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
             </div>
 
-            ${DB.data.supplies.map(s => {
-              const isLow = Number(s.stock) <= Number(s.minStock || 0);
-              const unitCost = DB.getSupplyUnitCost(s);
-              return `
-                <div class="bg-card border ${isLow ? 'border-amber-500/50' : 'border-cardBorder'} rounded-2xl p-3.5 flex items-center justify-between gap-2">
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                      <p class="text-sm font-bold text-white truncate">${s.name}</p>
-                      ${isLow ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Stock bajo</span>` : ''}
-                    </div>
-                    <p class="text-[11px] text-slate-400 mt-0.5">
-                      Presentación: <b class="text-slate-200">${s.presentationSize} ${s.unit}</b> a <b class="text-lila-300">${money(s.presentationPrice)}</b> (${money4(unitCost)}/${s.unit})
-                    </p>
-                    <p class="text-xs text-slate-400 mt-0.5">
-                      Stock actual: <span class="text-white font-bold">${s.stock} ${s.unit}</span>
-                    </p>
-                  </div>
-                  <div class="flex items-center gap-1.5 flex-shrink-0">
-                    <button onclick="App.adjustSupply('${s.id}', -100)" class="w-7 h-7 rounded-lg bg-bgBase border border-cardBorder text-slate-300 hover:text-white text-xs font-bold">-</button>
-                    <button onclick="App.adjustSupply('${s.id}', 100)" class="w-7 h-7 rounded-lg bg-lila-500/15 border border-lila-500/40 text-lila-300 text-xs font-bold">+</button>
-                    <button onclick="App.openSupplyModal('${s.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </button>
-                  </div>
+            <!-- Órdenes de Compra en Insumos -->
+            <section class="space-y-2.5 pt-2 border-t border-cardBorder">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-white">Órdenes de Compra</h3>
+                <span class="text-xs font-semibold text-lila-400">${pos.length} total</span>
+              </div>
+              ${pos.length === 0 ? `
+                <div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">
+                  No hay órdenes de compra registradas.
                 </div>
-              `;
-            }).join('')}
+              ` : pos.map(po => this.renderPOCard(po)).join('')}
+            </section>
           </div>
         `;
+      },
+
+      deleteSupply(supplyId) {
+        const s = DB.getSupply(supplyId);
+        UI.confirm(`¿Eliminar el insumo <b>${s?.name}</b>? Esta acción no se puede deshacer.`, () => {
+          DB.data.supplies = DB.data.supplies.filter(x => x.id !== supplyId);
+          DB.save();
+          this.render();
+          UI.toast('Insumo eliminado', 'info');
+        });
       },
 
       adjustSupply(id, delta) {
@@ -1416,17 +1658,22 @@
 
         const html = `
           <form id="orderForm" class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
                 <label class="block text-xs font-semibold text-slate-300 mb-1">Receta</label>
                 <select id="orderRecipeSel" name="recipeId" onchange="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white">
                   ${DB.data.recipes.map(r => `<option value="${r.id}">${r.name} (${r.portions} porc. · ${money(r.pricePerPortion)} c/u)</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha de entrega</label>
-                <input type="date" name="deliveryDate" required value="${todayISO()}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+                <label class="block text-xs font-semibold text-slate-300 mb-1">Tandas</label>
+                <input id="orderBatchesIn" type="number" name="batches" min="1" value="1" required oninput="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white text-center" />
               </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha de entrega</label>
+              <input type="date" name="deliveryDate" required value="${todayISO()}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
             </div>
 
             <div class="space-y-2">
@@ -1457,13 +1704,15 @@
           e.preventDefault();
           const fd = new FormData(e.target);
           const recipe = DB.getRecipe(fd.get('recipeId'));
+          const batches = Math.max(1, Number(fd.get('batches')) || 1);
+          const totalPortions = recipe.portions * batches;
           const clientsClean = this.draftOrderClients
             .filter(x => x.clientId && Number(x.portions) > 0)
             .map(x => ({ clientId: x.clientId, portions: Number(x.portions), paidAmount: 0, createdAt: Date.now() }));
 
           const totalAssigned = clientsClean.reduce((a, b) => a + b.portions, 0);
-          if (totalAssigned > recipe.portions) {
-            UI.toast(`No puedes asignar más de ${recipe.portions} porciones`, 'error');
+          if (totalAssigned > totalPortions) {
+            UI.toast(`No puedes asignar más de ${totalPortions} porciones (${batches} tanda(s))`, 'error');
             return;
           }
 
@@ -1471,7 +1720,8 @@
             id: uid('ord'),
             recipeId: recipe.id,
             recipeName: recipe.name,
-            totalPortions: recipe.portions,
+            batches,
+            totalPortions,
             pricePerPortion: recipe.pricePerPortion,
             deliveryDate: fd.get('deliveryDate'),
             status: 'pendiente',
@@ -1482,7 +1732,7 @@
           });
           DB.save();
           UI.closeModal();
-          UI.toast('Pedido creado correctamente');
+          UI.toast(`Pedido creado (${batches} tanda${batches === 1 ? '' : 's'} · ${totalPortions} porc.)`);
           this.render();
         };
       },
@@ -1519,18 +1769,26 @@
         const recipeSel = document.getElementById('orderRecipeSel');
         if (!summary || !recipeSel) return;
         const recipe = DB.getRecipe(recipeSel.value);
+        const batches = Math.max(1, Number(document.getElementById('orderBatchesIn')?.value) || 1);
+        const totalPortions = recipe.portions * batches;
         const assigned = this.draftOrderClients.reduce((a, b) => a + (Number(b.portions) || 0), 0);
-        const avail = Math.max(0, recipe.portions - assigned);
-        const missing = DB.calcRecipeRequirements(recipe, 1).filter(x => x.missing > 0);
+        const avail = Math.max(0, totalPortions - assigned);
+        const missing = DB.calcRecipeRequirements(recipe, batches).filter(x => x.missing > 0);
 
         summary.innerHTML = `
-          <div class="flex items-center justify-between">
-            <span class="text-slate-300">Asignadas: <b class="text-white">${assigned}/${recipe.portions}</b></span>
-            <span class="font-bold text-lila-300">Disponibles: ${avail}</span>
+          <p class="text-[11px] font-semibold text-lila-300">${batches} tanda${batches === 1 ? '' : 's'} × ${recipe.portions} porciones = <b class="text-white">${totalPortions} porciones totales</b></p>
+          <div class="flex items-center justify-between pt-0.5">
+            <span class="text-slate-300">Asignadas: <b class="text-white">${assigned}/${totalPortions}</b></span>
+            <span class="font-bold ${assigned > totalPortions ? 'text-rose-400' : 'text-lila-300'}">${assigned > totalPortions ? 'Excede el límite' : `Disponibles: ${avail}`}</span>
           </div>
           ${missing.length > 0
-            ? `<p class="text-amber-300 text-[11px]">Faltan insumos: ${missing.map(m => `${m.name} (${m.presentationsToBuy} pres.)`).join(', ')}</p>`
-            : `<p class="text-emerald-400 text-[11px]">Stock suficiente para esta receta ✓</p>`
+            ? `<div class="pt-1 space-y-1.5">
+                <p class="text-amber-300 text-[11px]">Faltan insumos: ${missing.map(m => `${m.name} (${m.presentationsToBuy} pres.)`).join(', ')}</p>
+                <button type="button" onclick="App.createPOFromMissing('${recipe.id}', ${batches})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
+                  Generar orden de compra para ${batches} tanda${batches === 1 ? '' : 's'}
+                </button>
+              </div>`
+            : `<p class="text-emerald-400 text-[11px]">Stock suficiente para ${batches} tanda${batches === 1 ? '' : 's'} ✓</p>`
           }
         `;
       },
@@ -1606,7 +1864,7 @@
         if (!order) return;
         const t = DB.calcOrderTotals(order);
 
-        const clientsHtml = (order.clients || []).map(entry => {
+        const clientsHtml = (order.clients || []).map((entry, idx) => {
           const cli = DB.getClient(entry.clientId);
           const col = getColorObj(cli?.color);
           const st = DB.calcOrderClientStats(order, entry);
@@ -1630,9 +1888,14 @@
                     <p class="text-[11px] text-slate-400">${entry.portions} porción(es) · Pagó ${money(st.paid)} de ${money(st.totalCost)}</p>
                   </div>
                 </div>
-                <span class="text-xs font-bold ${st.remaining > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">
-                  ${st.remaining > 0.009 ? `Debe ${money(st.remaining)}` : 'Pagada'}
-                </span>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-bold ${st.remaining > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">
+                    ${st.remaining > 0.009 ? `Debe ${money(st.remaining)}` : 'Pagada'}
+                  </span>
+                  <button onclick="App.deleteOrderClientEntry('${order.id}', ${idx})" title="Eliminar movimiento" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                  </button>
+                </div>
               </div>
               <div class="flex flex-wrap gap-1.5 pl-2">${badges}</div>
               ${st.remaining > 0.009 ? `
@@ -1663,8 +1926,39 @@
             ` : ''}
             ${order.notes ? `<p class="text-xs text-slate-300 bg-bgBase border border-cardBorder rounded-xl p-2.5">${order.notes}</p>` : ''}
             <div class="space-y-2">${clientsHtml}</div>
+            <div class="pt-2 border-t border-cardBorder">
+              <button onclick="App.deleteOrder('${order.id}')" class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/20">
+                Eliminar pedido completo
+              </button>
+            </div>
           </div>
         `);
+      },
+
+      deleteOrder(orderId) {
+        const order = DB.data.orders.find(o => o.id === orderId);
+        UI.confirm(`¿Eliminar el pedido <b>${order?.recipeName || ''}</b> (${order?.deliveryDate || ''})? Esta acción no se puede deshacer.`, () => {
+          DB.data.orders = DB.data.orders.filter(o => o.id !== orderId);
+          DB.save();
+          UI.closeModal();
+          this.render();
+          UI.toast('Pedido eliminado', 'info');
+        });
+      },
+
+      deleteOrderClientEntry(orderId, entryIdx) {
+        const order = DB.data.orders.find(o => o.id === orderId);
+        const entry = order?.clients?.[entryIdx];
+        if (!entry) return;
+        const cli = DB.getClient(entry.clientId);
+        UI.confirm(`¿Eliminar el movimiento de <b>${cli ? cli.name : 'Cliente'}</b> (${entry.portions} porc.)? Las porciones volverán a estar disponibles.`, () => {
+          order.clients.splice(entryIdx, 1);
+          order.updatedAt = Date.now();
+          DB.save();
+          this.openOrderDetail(orderId);
+          this.render();
+          UI.toast('Movimiento eliminado', 'info');
+        });
       },
 
       markOrderDelivered(orderId) {
@@ -1785,14 +2079,19 @@
               return `
                 <div class="bg-card border border-cardBorder hover:border-lila-500/40 rounded-2xl p-3.5 space-y-2.5 transition">
                   <div onclick="App.openOrderDetail('${o.id}')" class="cursor-pointer space-y-2">
-                    <div class="flex items-start justify-between">
+                    <div class="flex items-start justify-between gap-2">
                       <div>
                         <p class="text-sm font-bold text-white">${o.recipeName}</p>
                         <p class="text-[11px] text-slate-400">${o.deliveryDate} · ${t.assignedPortions}/${t.fixedTotal} vendidas</p>
                       </div>
-                      <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.totalRemaining <= 0.009 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
-                        ${t.totalRemaining <= 0.009 ? 'Pagado' : `Debe ${money(t.totalRemaining)}`}
-                      </span>
+                      <div class="flex items-center gap-1.5 flex-shrink-0">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.totalRemaining <= 0.009 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
+                          ${t.totalRemaining <= 0.009 ? 'Pagado' : `Debe ${money(t.totalRemaining)}`}
+                        </span>
+                        <button onclick="event.stopPropagation(); App.deleteOrder('${o.id}')" title="Eliminar orden" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
+                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        </button>
+                      </div>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
                       ${(o.clients || []).map(entry => {
