@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="manifest" href="./manifest.json">
+
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -53,14 +53,12 @@
       font-family: 'Inter', system-ui, sans-serif;
       overflow-x: hidden;
     }
-    /* Brillo sutil en lila para botones principales */
     .glow-lila {
       box-shadow: 0 0 22px rgba(168, 85, 247, 0.35), 0 4px 14px rgba(126, 34, 206, 0.35);
     }
     .glow-lila-sm {
       box-shadow: 0 0 12px rgba(168, 85, 247, 0.25);
     }
-    /* Scrollbar discreta */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -75,7 +73,6 @@
     ::-webkit-scrollbar-thumb:hover {
       background: #a855f7;
     }
-    /* Safe area para barra inferior en móviles */
     .pb-safe-nav {
       padding-bottom: calc(5.2rem + env(safe-area-inset-bottom, 0px));
     }
@@ -104,7 +101,7 @@
   <div class="mx-auto min-h-screen max-w-lg bg-bgDeep/60 relative pb-safe-nav">
 
     <!-- HEADER FIJO SUPERIOR -->
-    <header class="sticky top-0 z-30 bg-bgBase/90 backdrop-blur-md border-b border-cardBorder px-4 py-3 flex items-center justify-between">
+    <header class="sticky top-0 z-30 bg-bgBase/90 backdrop-blur-md border-b border-cardBorder px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-3 min-w-0">
         <!-- Logo de la app (icon-128.png con fallback visual) -->
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-lila-400 to-lila-700 p-0.5 glow-lila-sm flex-shrink-0 flex items-center justify-center overflow-hidden">
@@ -123,29 +120,39 @@
         </div>
         <div class="min-w-0">
           <h1 id="headerTitle" class="text-base font-bold text-white leading-tight truncate">Control Repostería</h1>
-          <p class="text-[11px] text-slate-400 leading-tight truncate">Pedidos, recetas y abonos</p>
+          <p id="headerSubtitle" class="text-[11px] text-slate-400 leading-tight truncate">Pedidos, recetas y abonos</p>
         </div>
       </div>
 
-      <button
-        onclick="App.refresh()"
-        title="Refrescar datos"
-        class="w-10 h-10 rounded-xl bg-card border border-cardBorder hover:border-lila-500/60 active:scale-95 transition flex items-center justify-center text-slate-300 hover:text-lila-400"
-      >
-        <svg id="refreshIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
-          <path d="M3 3v5h5"/>
-          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
-          <path d="M16 16h5v5"/>
-        </svg>
-      </button>
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <!-- Botón Iniciar sesión (solo correo y contraseña, sin registro) -->
+        <button
+          id="authHeaderBtn"
+          onclick="App.openAuthModal()"
+          title="Iniciar sesión"
+          class="h-10 px-3 rounded-xl bg-card border border-cardBorder hover:border-lila-500/60 active:scale-95 transition flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-lila-400"
+        >
+          <span id="authDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="authLabel">Entrar</span>
+        </button>
+
+        <button
+          onclick="App.refresh()"
+          title="Refrescar datos"
+          class="w-10 h-10 rounded-xl bg-card border border-cardBorder hover:border-lila-500/60 active:scale-95 transition flex items-center justify-center text-slate-300 hover:text-lila-400"
+        >
+          <svg id="refreshIcon" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 transition-transform duration-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/>
+            <path d="M16 16h5v5"/>
+          </svg>
+        </button>
+      </div>
     </header>
 
     <!-- CONTENIDO DINÁMICO DE PESTAÑAS -->
-    <main id="appContent" class="px-4 py-4 space-y-4">
-      <!-- Renderizado por JS -->
-    </main>
-
+    <main id="appContent" class="px-4 py-4 space-y-4"></main>
   </div>
 
   <!-- BARRA DE NAVEGACIÓN INFERIOR FIJA (6 PESTAÑAS) -->
@@ -204,9 +211,7 @@
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div id="modalBody" class="p-5 overflow-y-auto flex-1 space-y-4">
-        <!-- Contenido dinámico -->
-      </div>
+      <div id="modalBody" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
     </div>
   </div>
 
@@ -215,9 +220,6 @@
 
   <!-- LÓGICA DE LA APLICACIÓN -->
   <script>
-    /* =====================================================================
-     * 1. CONFIGURACIÓN GLOBAL & PALETA DE 8 COLORES DE CLIENTES
-     * ===================================================================== */
     const CLIENT_COLORS = [
       { id: 'lila',      name: 'Lila',      hex: '#a855f7', bg: 'rgba(168,85,247,0.16)', border: 'rgba(168,85,247,0.45)' },
       { id: 'cian',      name: 'Cian',      hex: '#06b6d4', bg: 'rgba(6,182,212,0.16)',  border: 'rgba(6,182,212,0.45)' },
@@ -233,11 +235,12 @@
     const uid = (prefix = 'id') => `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
     const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
     const money4 = (n) => `$${(Number(n) || 0).toFixed(4)}`;
+    const fmtQty = (n) => {
+      const v = Number(n) || 0;
+      return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, '');
+    };
     const todayISO = () => new Date().toISOString().split('T')[0];
 
-    /* =====================================================================
-     * 2. CAPA DE DATOS CENTRALIZADA (LISTA PARA FUTURA SYNC CON FIREBASE)
-     * ===================================================================== */
     const DB = {
       STORAGE_KEY: 'control_reposteria_v2',
       data: null,
@@ -246,32 +249,14 @@
         const now = Date.now();
         const tomorrow = new Date(now + 86400000).toISOString().split('T')[0];
 
-        // Insumos con tamaño y precio de presentación -> costo unitario automático
-        const supAzucar = {
-          id: 'sup_azucar', name: 'Azúcar', unit: 'g',
-          presentationSize: 1000, presentationPrice: 1.80,
-          stock: 600, minStock: 300, updatedAt: now
-        };
-        const supHarina = {
-          id: 'sup_harina', name: 'Harina de Trigo', unit: 'g',
-          presentationSize: 900, presentationPrice: 1.50,
-          stock: 400, minStock: 300, updatedAt: now
-        };
-        const supHuevos = {
-          id: 'sup_huevos', name: 'Huevos', unit: 'und',
-          presentationSize: 30, presentationPrice: 6.00,
-          stock: 18, minStock: 6, updatedAt: now
-        };
-        const supMantequilla = {
-          id: 'sup_mantequilla', name: 'Mantequilla', unit: 'g',
-          presentationSize: 500, presentationPrice: 3.50,
-          stock: 300, minStock: 150, updatedAt: now
-        };
+        const supAzucar = { id: 'sup_azucar', name: 'Azúcar', unit: 'g', presentationSize: 1000, presentationPrice: 1.80, stock: 600, minStock: 300, updatedAt: now };
+        const supHarina = { id: 'sup_harina', name: 'Harina de Trigo', unit: 'g', presentationSize: 900, presentationPrice: 1.50, stock: 400, minStock: 300, updatedAt: now };
+        const supHuevos = { id: 'sup_huevos', name: 'Huevos', unit: 'und', presentationSize: 30, presentationPrice: 6.00, stock: 18, minStock: 6, updatedAt: now };
+        const supMantequilla = { id: 'sup_mantequilla', name: 'Mantequilla', unit: 'g', presentationSize: 500, presentationPrice: 3.50, stock: 300, minStock: 150, updatedAt: now };
 
         const cli1 = { id: 'cli_airun', name: 'Airun', phone: '0414-0000000', color: 'lila', updatedAt: now };
         const cli2 = { id: 'cli_maria', name: 'María Pérez', phone: '0412-5551234', color: 'esmeralda', updatedAt: now };
 
-        // Receta fija de 8 porciones con 2 pasos que repiten Azúcar
         const rec1 = {
           id: 'rec_choco_8',
           name: 'Torta de Chocolate',
@@ -293,7 +278,7 @@
               id: 'step_2',
               name: 'Paso 2: Decoración',
               ingredients: [
-                { supplyId: supAzucar.id, qty: 180 }, // Azúcar repetida en paso 2
+                { supplyId: supAzucar.id, qty: 180 },
                 { supplyId: supMantequilla.id, qty: 100 },
               ]
             }
@@ -301,7 +286,6 @@
           updatedAt: now
         };
 
-        // Pedido con 5 porciones vendidas y 3 disponibles para vender después
         const sampleOrder = {
           id: 'ord_sample_1',
           recipeId: rec1.id,
@@ -309,7 +293,7 @@
           totalPortions: rec1.portions,
           pricePerPortion: rec1.pricePerPortion,
           deliveryDate: tomorrow,
-          status: 'pendiente', // 'pendiente' | 'entregado'
+          status: 'pendiente',
           clients: [
             { clientId: cli1.id, portions: 3, paidAmount: 4.50, createdAt: now },
             { clientId: cli2.id, portions: 2, paidAmount: 9.00, createdAt: now },
@@ -320,10 +304,7 @@
         };
 
         return {
-          settings: {
-            appTitle: 'Control Repostería',
-            firebaseSyncEnabled: false
-          },
+          settings: { appTitle: 'Control Repostería', firebaseSyncEnabled: false },
           clients: [cli1, cli2],
           supplies: [supAzucar, supHarina, supHuevos, supMantequilla],
           recipes: [rec1],
@@ -346,7 +327,7 @@
             this.data.purchaseOrders = this.data.purchaseOrders || [];
           } else {
             this.data = this.createDefaultData();
-            this.save();
+            this.save({ skipCloud: true });
           }
         } catch (err) {
           console.error('Error cargando localStorage:', err);
@@ -354,22 +335,23 @@
         }
       },
 
-      save() {
+      save({ skipCloud = false } = {}) {
         try {
           this.data.lastUpdated = Date.now();
           localStorage.setItem(this.STORAGE_KEY, JSON.stringify(this.data));
+          if (!skipCloud && window.FirebaseSync && window.FirebaseSync.isSignedIn()) {
+            window.FirebaseSync.pushState(this.data).catch(err => console.warn('Sync Firebase:', err));
+          }
         } catch (err) {
           console.error('Error guardando localStorage:', err);
           UI.toast('Error al guardar en almacenamiento local', 'error');
         }
       },
 
-      /* Helpers de lectura */
       getClient(id) { return this.data.clients.find(c => c.id === id); },
       getSupply(id) { return this.data.supplies.find(s => s.id === id); },
       getRecipe(id) { return this.data.recipes.find(r => r.id === id); },
 
-      /* Costo unitario automático de un insumo: precioPresentacion / tamanoPresentacion */
       getSupplyUnitCost(sup) {
         if (!sup) return 0;
         const size = Number(sup.presentationSize) || 1;
@@ -377,7 +359,6 @@
         return price / size;
       },
 
-      /* Costos y ganancias de una receta fija */
       calcRecipeEconomics(recipe) {
         if (!recipe) return { totalCost: 0, portions: 1, costPerPortion: 0, pricePerPortion: 0, profitPerPortion: 0, totalProfit: 0, marginPct: 0 };
         const portions = Math.max(1, Number(recipe.portions) || 1);
@@ -385,8 +366,7 @@
         (recipe.steps || []).forEach(step => {
           (step.ingredients || []).forEach(ing => {
             const sup = this.getSupply(ing.supplyId);
-            const qty = Number(ing.qty) || 0;
-            totalCost += qty * this.getSupplyUnitCost(sup);
+            totalCost += (Number(ing.qty) || 0) * this.getSupplyUnitCost(sup);
           });
         });
         const costPerPortion = totalCost / portions;
@@ -397,7 +377,41 @@
         return { totalCost, portions, costPerPortion, pricePerPortion, profitPerPortion, totalProfit, marginPct };
       },
 
-      /* Consolida insumos de todos los pasos de una receta y calcula presentaciones a comprar */
+      /* Cálculo por PORCIONES (ej. 1..12+) separado por pasos */
+      calcRecipeByPortions(recipe, targetPortions) {
+        const basePortions = Math.max(1, Number(recipe.portions) || 1);
+        const factor = Math.max(0.01, Number(targetPortions) || 1) / basePortions;
+        const totalsMap = new Map();
+
+        const steps = (recipe.steps || []).map((step, idx) => ({
+          id: step.id,
+          name: step.name || `Paso ${idx + 1}`,
+          items: (step.ingredients || []).map(ing => {
+            const sup = this.getSupply(ing.supplyId);
+            const qty = Number(((Number(ing.qty) || 0) * factor).toFixed(2));
+            if (sup) {
+              const prev = totalsMap.get(sup.id) || { supply: sup, required: 0 };
+              prev.required = Number((prev.required + qty).toFixed(2));
+              totalsMap.set(sup.id, prev);
+            }
+            return {
+              supplyId: ing.supplyId,
+              name: sup ? sup.name : 'Insumo eliminado',
+              unit: sup ? sup.unit : '',
+              qty
+            };
+          })
+        }));
+
+        const totals = Array.from(totalsMap.values()).map(({ supply, required }) => {
+          const stock = Number(supply.stock) || 0;
+          const missing = Math.max(0, Number((required - stock).toFixed(2)));
+          return { supply, required, stock, missing, ok: missing === 0 };
+        });
+
+        return { steps, totals, allOk: totals.every(t => t.ok) };
+      },
+
       calcRecipeRequirements(recipe, batches = 1) {
         const map = new Map();
         const mult = Math.max(0.01, Number(batches) || 1);
@@ -459,35 +473,20 @@
         const fixedTotal = Number(order.totalPortions) || (recipe ? Number(recipe.portions) * batches : assignedPortions);
         const availablePortions = Math.max(0, fixedTotal - assignedPortions);
         const recipeCost = recipe ? this.calcRecipeEconomics(recipe).totalCost * batches : 0;
-        return {
-          batches,
-          fixedTotal,
-          assignedPortions,
-          availablePortions,
-          totalAmount,
-          totalPaid,
-          totalRemaining,
-          recipeCost,
-          currentProfit: totalAmount - recipeCost
-        };
+        return { batches, fixedTotal, assignedPortions, availablePortions, totalAmount, totalPaid, totalRemaining, recipeCost, currentProfit: totalAmount - recipeCost };
       },
 
       calcClientGlobalDebt(clientId) {
         let debt = 0;
         this.data.orders.forEach(order => {
           (order.clients || []).forEach(entry => {
-            if (entry.clientId === clientId) {
-              debt += this.calcOrderClientStats(order, entry).remaining;
-            }
+            if (entry.clientId === clientId) debt += this.calcOrderClientStats(order, entry).remaining;
           });
         });
         return debt;
       }
     };
 
-    /* =====================================================================
-     * 3. UTILIDADES DE INTERFAZ (MODALES, TOASTS, CONFIRMACIÓN)
-     * ===================================================================== */
     const UI = {
       openModal(title, htmlContent) {
         document.getElementById('modalTitle').textContent = title;
@@ -532,17 +531,13 @@
       }
     };
 
-    /* =====================================================================
-     * 4. CONTROLADOR PRINCIPAL DE LA APP & VISTAS
-     * ===================================================================== */
     const App = {
       currentTab: 'inicio',
       clientSearch: '',
-      historyFilter: 'entregado', // 'entregado' | 'todos'
-
-      // Estado temporal para formularios dinámicos
+      historyFilter: 'entregado',
       draftRecipeSteps: [],
       draftOrderClients: [],
+      draftPOItems: [],
 
       init() {
         DB.load();
@@ -554,9 +549,13 @@
         const icon = document.getElementById('refreshIcon');
         icon.style.transform = 'rotate(360deg)';
         setTimeout(() => { icon.style.transform = ''; }, 520);
-        DB.load();
-        this.render();
-        UI.toast('Datos actualizados', 'info');
+        if (window.FirebaseSync?.isSignedIn()) {
+          App.syncPullCloud(true);
+        } else {
+          DB.load();
+          this.render();
+          UI.toast('Datos actualizados', 'info');
+        }
       },
 
       switchTab(tab) {
@@ -582,9 +581,94 @@
         }
       },
 
-      /* ---------------------------------------------------------------
-       * VISTA 1: INICIO (DASHBOARD)
-       * --------------------------------------------------------------- */
+      /* AUTH MODAL (SOLO CORREO Y CONTRASEÑA, SIN REGISTRO) */
+      openAuthModal() {
+        const user = window.FirebaseSync?.currentUser;
+        if (user) {
+          UI.openModal('Sesión activa', `
+            <div class="space-y-4">
+              <div class="bg-card border border-cardBorder rounded-xl p-3 text-xs space-y-1">
+                <p class="text-slate-400">Conectado como</p>
+                <p class="text-sm font-bold text-lila-300">${user.email}</p>
+              </div>
+              <button onclick="App.signOutCloud()" class="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+                Cerrar sesión
+              </button>
+            </div>
+          `);
+          return;
+        }
+
+        UI.openModal('Iniciar sesión', `
+          <form id="authForm" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Correo electrónico</label>
+              <input name="email" type="email" required autocomplete="email" placeholder="correo@ejemplo.com" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-300 mb-1">Contraseña</label>
+              <input name="password" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+            </div>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
+              Iniciar sesión
+            </button>
+          </form>
+        `);
+
+        document.getElementById('authForm').onsubmit = async (e) => {
+          e.preventDefault();
+          const fd = new FormData(e.target);
+          try {
+            await window.FirebaseSync.signIn(fd.get('email').trim(), fd.get('password'));
+            UI.closeModal();
+            UI.toast('Sesión iniciada');
+          } catch (err) {
+            UI.toast('Credenciales inválidas o error de conexión', 'error');
+          }
+        };
+      },
+
+      async signOutCloud() {
+        await window.FirebaseSync.signOut();
+        UI.closeModal();
+        UI.toast('Sesión cerrada', 'info');
+      },
+
+      async syncPushCloud() {
+        if (!window.FirebaseSync?.isSignedIn()) return UI.toast('Inicia sesión primero', 'error');
+        await window.FirebaseSync.pushState(DB.data);
+        UI.toast('Datos subidos a Firebase');
+      },
+
+      async syncPullCloud(silent = false) {
+        if (!window.FirebaseSync?.isSignedIn()) return UI.toast('Inicia sesión primero', 'error');
+        const cloud = await window.FirebaseSync.pullState();
+        if (cloud) {
+          DB.data = { ...DB.createDefaultData(), ...cloud };
+          DB.save({ skipCloud: true });
+          this.render();
+          if (!silent) UI.toast('Datos descargados de Firebase');
+        } else if (!silent) {
+          UI.toast('No hay datos en la nube para este usuario', 'info');
+        }
+      },
+
+      updateAuthBadge(user) {
+        const dot = document.getElementById('authDot');
+        const label = document.getElementById('authLabel');
+        const sub = document.getElementById('headerSubtitle');
+        if (user) {
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+          label.textContent = user.email.split('@')[0];
+          sub.textContent = `Firebase · ${user.email}`;
+        } else {
+          dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+          label.textContent = 'Entrar';
+          sub.textContent = 'Pedidos, recetas y abonos';
+        }
+      },
+
+      /* VISTA 1: INICIO */
       renderDashboard() {
         const pendingOrders = DB.data.orders
           .filter(o => o.status === 'pendiente')
@@ -600,7 +684,6 @@
         });
 
         const pendingPOs = DB.data.purchaseOrders.filter(po => po.status === 'pendiente');
-
         const clientsWithDebt = DB.data.clients
           .map(c => ({ client: c, debt: DB.calcClientGlobalDebt(c.id) }))
           .filter(item => item.debt > 0.009)
@@ -608,7 +691,6 @@
 
         return `
           <div class="animate-fade space-y-4">
-            <!-- Tarjeta principal de resumen -->
             <section class="bg-card border border-cardBorder rounded-2xl p-4 shadow-lg">
               <div class="flex items-start justify-between gap-2">
                 <div>
@@ -619,15 +701,10 @@
                   </div>
                 </div>
                 <div class="flex flex-col items-end gap-1.5">
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                    ${pendingOrders.length} pendientes
-                  </span>
-                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
-                    ${ordersConDeuda} por cobrar
-                  </span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">${pendingOrders.length} pendientes</span>
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">${ordersConDeuda} por cobrar</span>
                 </div>
               </div>
-
               <div class="mt-4 pt-3 border-t border-cardBorder grid grid-cols-2 gap-3">
                 <div>
                   <p class="text-[11px] text-slate-400">Total Cobrado</p>
@@ -640,7 +717,6 @@
               </div>
             </section>
 
-            <!-- Botones principales de acción -->
             <div class="grid grid-cols-2 gap-3">
               <button onclick="App.openOrderModal()" class="glow-lila bg-gradient-to-r from-lila-500 to-lila-600 hover:from-lila-400 hover:to-lila-500 active:scale-[0.98] transition text-white font-bold text-sm py-3.5 px-3 rounded-2xl flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -652,17 +728,13 @@
               </button>
             </div>
 
-            <!-- Sección: Pedidos Pendientes -->
             <section class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <h2 class="text-sm font-bold text-white">Pedidos Pendientes</h2>
                 <span class="text-xs font-semibold text-amber-400">${pendingOrders.length} orden${pendingOrders.length === 1 ? '' : 'es'}</span>
               </div>
-
               ${pendingOrders.length === 0 ? `
-                <div class="bg-card border border-cardBorder rounded-2xl p-5 text-center text-xs text-slate-400">
-                  No hay pedidos pendientes por entregar.
-                </div>
+                <div class="bg-card border border-cardBorder rounded-2xl p-5 text-center text-xs text-slate-400">No hay pedidos pendientes por entregar.</div>
               ` : pendingOrders.map(order => {
                 const t = DB.calcOrderTotals(order);
                 const isPaid = t.totalRemaining <= 0.009;
@@ -686,32 +758,22 @@
                         ${isPaid ? 'Pagado' : `Debe ${money(t.totalRemaining)}`}
                       </span>
                     </div>
-
                     ${t.availablePortions > 0 ? `
                       <div class="flex items-center justify-between gap-2 bg-lila-500/10 border border-lila-500/30 rounded-xl px-2.5 py-1.5">
                         <span class="text-[11px] font-semibold text-lila-300">${t.availablePortions} porción${t.availablePortions === 1 ? '' : 'es'} disponible${t.availablePortions === 1 ? '' : 's'}</span>
-                        <button onclick="App.openSellAvailableModal('${order.id}')" class="px-2.5 py-1 rounded-lg bg-lila-500 hover:bg-lila-400 text-white text-[10px] font-bold">
-                          Vender disponibles
-                        </button>
+                        <button onclick="App.openSellAvailableModal('${order.id}')" class="px-2.5 py-1 rounded-lg bg-lila-500 hover:bg-lila-400 text-white text-[10px] font-bold">Vender disponibles</button>
                       </div>
                     ` : ''}
-
                     <div class="flex flex-wrap gap-1.5">${tags}</div>
-
                     <div class="flex items-center gap-2 pt-1 border-t border-cardBorder/80">
-                      <button onclick="App.openOrderDetail('${order.id}')" class="flex-1 py-2 rounded-xl bg-bgBase border border-cardBorder text-[11px] font-semibold text-slate-200 hover:border-lila-500/50 transition">
-                        Ver detalles
-                      </button>
-                      <button onclick="App.markOrderDelivered('${order.id}')" class="flex-1 py-2 rounded-xl bg-lila-500/15 border border-lila-500/40 text-[11px] font-semibold text-lila-300 hover:bg-lila-500/25 transition">
-                        Marcar entregado
-                      </button>
+                      <button onclick="App.openOrderDetail('${order.id}')" class="flex-1 py-2 rounded-xl bg-bgBase border border-cardBorder text-[11px] font-semibold text-slate-200 hover:border-lila-500/50 transition">Ver detalles</button>
+                      <button onclick="App.markOrderDelivered('${order.id}')" class="flex-1 py-2 rounded-xl bg-lila-500/15 border border-lila-500/40 text-[11px] font-semibold text-lila-300 hover:bg-lila-500/25 transition">Marcar entregado</button>
                     </div>
                   </div>
                 `;
               }).join('')}
             </section>
 
-            <!-- Sección: Órdenes de Compra Pendientes -->
             ${pendingPOs.length > 0 ? `
               <section class="space-y-2.5">
                 <div class="flex items-center justify-between">
@@ -722,16 +784,13 @@
               </section>
             ` : ''}
 
-            <!-- Sección: Con saldo pendiente -->
             <section class="space-y-2.5">
               <div class="flex items-center justify-between">
                 <h2 class="text-sm font-bold text-white">Con saldo pendiente</h2>
                 <button onclick="App.switchTab('clientes')" class="text-xs font-semibold text-lila-400 hover:text-lila-300">Ver todos</button>
               </div>
               ${clientsWithDebt.length === 0 ? `
-                <div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">
-                  ¡Todo al día! Ningún cliente tiene saldo pendiente.
-                </div>
+                <div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">¡Todo al día! Ningún cliente tiene saldo pendiente.</div>
               ` : clientsWithDebt.map(({ client, debt }) => {
                 const col = getColorObj(client.color);
                 return `
@@ -744,9 +803,7 @@
                         <p class="text-[11px] text-slate-400 truncate">${client.phone || 'Sin teléfono'}</p>
                       </div>
                     </div>
-                    <button onclick="App.openPaymentModal('${client.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 flex-shrink-0">
-                      Debe ${money(debt)}
-                    </button>
+                    <button onclick="App.openPaymentModal('${client.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30 flex-shrink-0">Debe ${money(debt)}</button>
                   </div>
                 `;
               }).join('')}
@@ -779,9 +836,7 @@
               </div>
             </div>
             <div class="flex items-center gap-1.5 pt-1 border-t border-cardBorder/80">
-              <button onclick="App.openPOChecklistModal('${po.id}')" class="flex-1 py-1.5 rounded-xl bg-lila-500/15 border border-lila-500/40 text-[11px] font-semibold text-lila-300 hover:bg-lila-500/25">
-                Abrir checklist
-              </button>
+              <button onclick="App.openPOChecklistModal('${po.id}')" class="flex-1 py-1.5 rounded-xl bg-lila-500/15 border border-lila-500/40 text-[11px] font-semibold text-lila-300 hover:bg-lila-500/25">Abrir checklist</button>
               <button onclick="App.openEditPOModal('${po.id}')" title="Editar orden" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
               </button>
@@ -800,7 +855,7 @@
         const checkedCount = items.filter(it => it.checked).length;
         const totalPO = items.reduce((acc, it) => acc + (Number(it.subtotalCost) || 0), 0);
 
-        const html = `
+        UI.openModal('Checklist de Compra', `
           <div class="space-y-3">
             <div class="bg-card border border-cardBorder rounded-xl p-3 flex items-center justify-between text-xs">
               <div>
@@ -812,9 +867,8 @@
                 <p class="text-[10px] text-slate-400">Est: ${money(totalPO)}</p>
               </div>
             </div>
-            ${po.notes ? `<p class="text-xs text-slate-300 bg-bgBase border border-cardBorder rounded-xl p-2.5">${po.notes}</p>` : ''}
             <div class="space-y-2">
-              ${items.length === 0 ? `<p class="text-xs text-slate-400 text-center py-3">Esta orden no tiene insumos.</p>` : items.map((it, idx) => {
+              ${items.map((it, idx) => {
                 const sup = DB.getSupply(it.supplyId);
                 const pres = Number(it.presentationsToBuy) || 1;
                 const size = Number(it.presentationSize) || (sup?.presentationSize || 1);
@@ -822,37 +876,20 @@
                 const addTotal = Number((pres * size).toFixed(2));
                 return `
                   <label class="flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition ${it.checked ? 'bg-emerald-950/30 border-emerald-500/40' : 'bg-bgBase border-cardBorder hover:border-lila-500/40'}">
-                    <input
-                      type="checkbox"
-                      ${it.checked ? 'checked' : ''}
-                      onchange="App.togglePOItem('${po.id}', ${idx}, this.checked)"
-                      class="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer flex-shrink-0"
-                    />
+                    <input type="checkbox" ${it.checked ? 'checked' : ''} onchange="App.togglePOItem('${po.id}', ${idx}, this.checked)" class="mt-0.5 w-4 h-4 accent-emerald-500 rounded cursor-pointer flex-shrink-0" />
                     <div class="flex-1 min-w-0">
                       <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold ${it.checked ? 'line-through text-slate-400' : 'text-white'}">${sup ? sup.name : it.name}</span>
                         <span class="text-xs font-semibold text-lila-300">${money(it.subtotalCost || 0)}</span>
                       </div>
-                      <p class="text-[11px] text-slate-400 mt-0.5">
-                        Comprar <b>${pres} pres.</b> (${size} ${unit} c/u) = <b>+${addTotal} ${unit}</b>
-                        ${it.checked ? `<span class="text-emerald-400 font-semibold ml-1">· En stock ✓</span>` : ''}
-                      </p>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Comprar <b>${pres} pres.</b> (${size} ${unit} c/u) = <b>+${addTotal} ${unit}</b></p>
                     </div>
                   </label>
                 `;
               }).join('')}
             </div>
-            <div class="flex gap-2 pt-1">
-              <button onclick="App.openEditPOModal('${po.id}')" class="flex-1 py-2.5 rounded-xl bg-bgBase border border-cardBorder text-xs font-semibold text-slate-200 hover:border-lila-500/50">
-                Editar orden
-              </button>
-              <button onclick="App.deletePurchaseOrder('${po.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-xs font-semibold text-rose-300 hover:bg-rose-500/25">
-                Borrar orden
-              </button>
-            </div>
           </div>
-        `;
-        UI.openModal('Checklist de Compra', html);
+        `);
       },
 
       togglePOItem(poId, itemIdx, isChecked) {
@@ -860,24 +897,18 @@
         if (!po || !po.items[itemIdx]) return;
         const item = po.items[itemIdx];
         if (Boolean(item.checked) === Boolean(isChecked)) return;
-
         const sup = DB.getSupply(item.supplyId);
         const pres = Number(item.presentationsToBuy) || 1;
         const size = Number(item.presentationSize) || (sup?.presentationSize || 1);
         const qtyDelta = Number((pres * size).toFixed(2));
-
         item.checked = Boolean(isChecked);
         if (sup) {
-          const current = Number(sup.stock) || 0;
-          sup.stock = Math.max(0, Number((isChecked ? current + qtyDelta : current - qtyDelta).toFixed(2)));
+          sup.stock = Math.max(0, Number(((Number(sup.stock) || 0) + (isChecked ? qtyDelta : -qtyDelta)).toFixed(2)));
           sup.updatedAt = Date.now();
         }
-
-        const allDone = po.items.length > 0 && po.items.every(x => x.checked);
-        po.status = allDone ? 'completada' : 'pendiente';
+        po.status = po.items.length > 0 && po.items.every(x => x.checked) ? 'completada' : 'pendiente';
         po.updatedAt = Date.now();
         DB.save();
-
         UI.toast(isChecked ? `Sumado +${qtyDelta} ${item.unit || sup?.unit || ''} al stock` : `Descontado -${qtyDelta} ${item.unit || sup?.unit || ''} del stock`, isChecked ? 'success' : 'info');
         this.openPOChecklistModal(poId);
         this.render();
@@ -887,79 +918,34 @@
         const po = DB.data.purchaseOrders.find(x => x.id === poId);
         if (!po) return;
         this.draftPOItems = JSON.parse(JSON.stringify(po.items || []));
-
-        const html = `
+        UI.openModal('Editar Orden de Compra', `
           <form id="editPOForm" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1">Título</label>
               <input name="title" required value="${po.title || ''}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
             </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Notas (opcional)</label>
-              <input name="notes" value="${po.notes || ''}" placeholder="Ej: Comprar en el supermercado..." class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
-            </div>
-            <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-lila-300 uppercase">Insumos a comprar</label>
-                <button type="button" onclick="App.addDraftPOItem()" class="px-2.5 py-1 rounded-lg bg-lila-500/20 border border-lila-500/40 text-[11px] font-semibold text-lila-300">+ Añadir insumo</button>
-              </div>
-              <div id="draftPOItemsContainer" class="space-y-2"></div>
-            </div>
-            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              Guardar cambios
-            </button>
+            <div id="draftPOItemsContainer" class="space-y-2"></div>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">Guardar cambios</button>
           </form>
-        `;
-        UI.openModal('Editar Orden de Compra', html);
+        `);
         this.renderDraftPOItems();
-
         document.getElementById('editPOForm').onsubmit = (e) => {
           e.preventDefault();
-          const fd = new FormData(e.target);
-          po.title = fd.get('title').trim();
-          po.notes = fd.get('notes').trim();
+          po.title = new FormData(e.target).get('title').trim();
           po.items = this.draftPOItems.map(it => {
             const sup = DB.getSupply(it.supplyId);
             const pres = Math.max(1, Number(it.presentationsToBuy) || 1);
             const size = sup ? (Number(sup.presentationSize) || 1) : (Number(it.presentationSize) || 1);
             const price = sup ? (Number(sup.presentationPrice) || 0) : 0;
-            return {
-              ...it,
-              name: sup ? sup.name : it.name,
-              unit: sup ? sup.unit : it.unit,
-              presentationSize: size,
-              presentationsToBuy: pres,
-              qty: pres * size,
-              subtotalCost: Number((pres * price).toFixed(2))
-            };
+            return { ...it, name: sup ? sup.name : it.name, unit: sup ? sup.unit : it.unit, presentationSize: size, presentationsToBuy: pres, qty: pres * size, subtotalCost: Number((pres * price).toFixed(2)) };
           });
           po.status = po.items.length > 0 && po.items.every(x => x.checked) ? 'completada' : 'pendiente';
           po.updatedAt = Date.now();
           DB.save();
           UI.closeModal();
-          UI.toast('Orden de compra actualizada');
+          UI.toast('Orden actualizada');
           this.render();
         };
-      },
-
-      addDraftPOItem() {
-        if (DB.data.supplies.length === 0) {
-          UI.toast('No hay insumos registrados', 'error');
-          return;
-        }
-        const sup = DB.data.supplies[0];
-        this.draftPOItems.push({
-          supplyId: sup.id,
-          name: sup.name,
-          unit: sup.unit,
-          missing: sup.presentationSize,
-          presentationSize: sup.presentationSize,
-          presentationsToBuy: 1,
-          qty: sup.presentationSize,
-          subtotalCost: sup.presentationPrice,
-          checked: false
-        });
-        this.renderDraftPOItems();
       },
 
       renderDraftPOItems() {
@@ -970,7 +956,7 @@
             <select onchange="App.draftPOItems[${idx}].supplyId = this.value;" class="flex-1 bg-bgBase border border-cardBorder rounded-xl px-2 py-2 text-[11px] text-white outline-none">
               ${DB.data.supplies.map(s => `<option value="${s.id}" ${s.id === it.supplyId ? 'selected' : ''}>${s.name} (${s.presentationSize} ${s.unit})</option>`).join('')}
             </select>
-            <input type="number" min="1" value="${it.presentationsToBuy || 1}" oninput="App.draftPOItems[${idx}].presentationsToBuy = Math.max(1, Number(this.value) || 1);" class="w-16 bg-bgBase border border-cardBorder rounded-xl px-2 py-2 text-[11px] font-bold text-white text-center outline-none" title="Presentaciones" />
+            <input type="number" min="1" value="${it.presentationsToBuy || 1}" oninput="App.draftPOItems[${idx}].presentationsToBuy = Math.max(1, Number(this.value) || 1);" class="w-16 bg-bgBase border border-cardBorder rounded-xl px-2 py-2 text-[11px] font-bold text-white text-center outline-none" />
             <button type="button" onclick="App.draftPOItems.splice(${idx},1); App.renderDraftPOItems();" class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-bold">×</button>
           </div>
         `).join('');
@@ -978,47 +964,31 @@
 
       deletePurchaseOrder(poId) {
         const po = DB.data.purchaseOrders.find(x => x.id === poId);
-        UI.confirm(`¿Eliminar la orden de compra <b>${po?.title || ''}</b>? Esta acción no se puede deshacer.`, () => {
+        UI.confirm(`¿Eliminar la orden de compra <b>${po?.title || ''}</b>?`, () => {
           DB.data.purchaseOrders = DB.data.purchaseOrders.filter(x => x.id !== poId);
           DB.save();
           UI.closeModal();
           this.render();
-          UI.toast('Orden de compra eliminada', 'info');
+          UI.toast('Orden eliminada', 'info');
         });
       },
 
-      /* ---------------------------------------------------------------
-       * VISTA 2: CLIENTES (SOLO CÍRCULO DE COLOR, SIN TEXTO DEL COLOR)
-       * --------------------------------------------------------------- */
+      /* VISTA 2: CLIENTES */
       renderClients() {
         const q = this.clientSearch.trim().toLowerCase();
-        const list = DB.data.clients.filter(c =>
-          c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q)
-        );
-
+        const list = DB.data.clients.filter(c => c.name.toLowerCase().includes(q) || (c.phone || '').toLowerCase().includes(q));
         return `
           <div class="animate-fade space-y-3">
             <div class="flex gap-2">
               <div class="relative flex-1">
                 <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-                <input
-                  type="text"
-                  value="${this.clientSearch}"
-                  oninput="App.clientSearch = this.value; App.render();"
-                  placeholder="Buscar cliente o teléfono..."
-                  class="w-full bg-card border border-cardBorder focus:border-lila-500 outline-none rounded-xl py-2.5 pl-10 pr-3 text-sm text-white placeholder-slate-500"
-                />
+                <input type="text" value="${this.clientSearch}" oninput="App.clientSearch = this.value; App.render();" placeholder="Buscar cliente o teléfono..." class="w-full bg-card border border-cardBorder focus:border-lila-500 outline-none rounded-xl py-2.5 pl-10 pr-3 text-sm text-white placeholder-slate-500" />
               </div>
               <button onclick="App.openClientModal()" class="glow-lila-sm w-11 h-11 rounded-xl bg-lila-500 hover:bg-lila-400 text-white flex items-center justify-center flex-shrink-0 transition active:scale-95">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
               </button>
             </div>
-
-            ${list.length === 0 ? `
-              <div class="bg-card border border-cardBorder rounded-2xl p-6 text-center text-xs text-slate-400">
-                No se encontraron clientes.
-              </div>
-            ` : list.map(c => {
+            ${list.length === 0 ? `<div class="bg-card border border-cardBorder rounded-2xl p-6 text-center text-xs text-slate-400">No se encontraron clientes.</div>` : list.map(c => {
               const col = getColorObj(c.color);
               const debt = DB.calcClientGlobalDebt(c.id);
               return `
@@ -1032,16 +1002,9 @@
                     </div>
                   </div>
                   <div class="flex items-center gap-1.5 flex-shrink-0">
-                    ${debt > 0.009
-                      ? `<button onclick="App.openPaymentModal('${c.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Debe ${money(debt)}</button>`
-                      : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Al día</span>`
-                    }
-                    <button onclick="App.openClientModal('${c.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </button>
-                    <button onclick="App.deleteClient('${c.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
-                      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </button>
+                    ${debt > 0.009 ? `<button onclick="App.openPaymentModal('${c.id}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30">Debe ${money(debt)}</button>` : `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Al día</span>`}
+                    <button onclick="App.openClientModal('${c.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                    <button onclick="App.deleteClient('${c.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                   </div>
                 </div>
               `;
@@ -1053,35 +1016,30 @@
       openClientModal(clientId = null) {
         const c = clientId ? DB.getClient(clientId) : { name: '', phone: '', color: 'lila' };
         let selectedColor = c.color || 'lila';
-
-        const html = `
+        UI.openModal(clientId ? 'Editar Cliente' : 'Nuevo Cliente', `
           <form id="clientForm" class="space-y-4">
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Nombre</label>
-              <input name="name" required value="${c.name}" placeholder="Ej: Ana García" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+              <input name="name" required value="${c.name}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-1.5">Teléfono</label>
-              <input name="phone" value="${c.phone || ''}" placeholder="Ej: 0414-0000000" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+              <input name="phone" value="${c.phone || ''}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-300 mb-2">Color identificador</label>
               <div class="grid grid-cols-4 gap-2.5">
                 ${CLIENT_COLORS.map(col => `
-                  <button type="button" data-color="${col.id}" title="Seleccionar color" class="color-pick flex items-center justify-center h-11 rounded-xl border transition ${col.id === selectedColor ? 'border-white ring-2 ring-lila-400/70 scale-105' : 'border-cardBorder hover:border-slate-500'}" style="background:${col.bg};">
+                  <button type="button" data-color="${col.id}" class="color-pick flex items-center justify-center h-11 rounded-xl border transition ${col.id === selectedColor ? 'border-white ring-2 ring-lila-400/70 scale-105' : 'border-cardBorder hover:border-slate-500'}" style="background:${col.bg};">
                     <span class="w-6 h-6 rounded-full shadow-md" style="background:${col.hex};"></span>
                   </button>
                 `).join('')}
               </div>
               <input type="hidden" name="color" id="clientColorInput" value="${selectedColor}" />
             </div>
-            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              ${clientId ? 'Guardar cambios' : 'Crear cliente'}
-            </button>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">${clientId ? 'Guardar cambios' : 'Crear cliente'}</button>
           </form>
-        `;
-        UI.openModal(clientId ? 'Editar Cliente' : 'Nuevo Cliente', html);
-
+        `);
         document.querySelectorAll('.color-pick').forEach(btn => {
           btn.onclick = () => {
             selectedColor = btn.dataset.color;
@@ -1090,33 +1048,26 @@
             btn.classList.add('border-white', 'ring-2', 'ring-lila-400/70', 'scale-105');
           };
         });
-
         document.getElementById('clientForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const payload = {
-            name: fd.get('name').trim(),
-            phone: fd.get('phone').trim(),
-            color: fd.get('color'),
-            updatedAt: Date.now()
-          };
+          const payload = { name: fd.get('name').trim(), phone: fd.get('phone').trim(), color: fd.get('color'), updatedAt: Date.now() };
           if (clientId) {
             const idx = DB.data.clients.findIndex(x => x.id === clientId);
             if (idx >= 0) DB.data.clients[idx] = { ...DB.data.clients[idx], ...payload };
-            UI.toast('Cliente actualizado');
           } else {
             DB.data.clients.push({ id: uid('cli'), ...payload });
-            UI.toast('Cliente agregado');
           }
           DB.save();
           UI.closeModal();
           this.render();
+          UI.toast('Cliente guardado');
         };
       },
 
       deleteClient(clientId) {
         const c = DB.getClient(clientId);
-        UI.confirm(`¿Eliminar al cliente <b>${c?.name}</b>? Sus registros previos en pedidos conservarán el historial.`, () => {
+        UI.confirm(`¿Eliminar al cliente <b>${c?.name}</b>?`, () => {
           DB.data.clients = DB.data.clients.filter(x => x.id !== clientId);
           DB.save();
           this.render();
@@ -1124,9 +1075,7 @@
         });
       },
 
-      /* ---------------------------------------------------------------
-       * VISTA 3: RECETAS (PORCIONES FIJAS, COSTOS, GANANCIA Y MARGEN)
-       * --------------------------------------------------------------- */
+      /* VISTA 3: RECETAS (CON BOTÓN "CALCULAR RECETA" POR PORCIONES) */
       renderRecipes() {
         return `
           <div class="animate-fade space-y-3">
@@ -1140,12 +1089,7 @@
                 Agregar
               </button>
             </div>
-
-            ${DB.data.recipes.length === 0 ? `
-              <div class="bg-card border border-cardBorder rounded-2xl p-6 text-center text-xs text-slate-400">
-                Aún no tienes recetas registradas.
-              </div>
-            ` : DB.data.recipes.map(r => {
+            ${DB.data.recipes.map(r => {
               const eco = DB.calcRecipeEconomics(r);
               return `
                 <div class="bg-card border border-cardBorder rounded-2xl p-4 space-y-3">
@@ -1159,37 +1103,17 @@
                       <p class="text-[10px] text-slate-400">por porción</p>
                     </div>
                   </div>
-
                   <div class="grid grid-cols-3 gap-2 bg-bgBase border border-cardBorder rounded-xl p-2.5 text-center">
-                    <div>
-                      <p class="text-[10px] text-slate-400">Costo/porc.</p>
-                      <p class="text-xs font-bold text-slate-200">${money(eco.costPerPortion)}</p>
-                    </div>
-                    <div>
-                      <p class="text-[10px] text-slate-400">Ganancia/porc.</p>
-                      <p class="text-xs font-bold ${eco.profitPerPortion >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(eco.profitPerPortion)}</p>
-                    </div>
-                    <div>
-                      <p class="text-[10px] text-slate-400">Margen</p>
-                      <p class="text-xs font-bold text-lila-300">${eco.marginPct.toFixed(1)}%</p>
-                    </div>
+                    <div><p class="text-[10px] text-slate-400">Costo/porc.</p><p class="text-xs font-bold text-slate-200">${money(eco.costPerPortion)}</p></div>
+                    <div><p class="text-[10px] text-slate-400">Ganancia/porc.</p><p class="text-xs font-bold ${eco.profitPerPortion >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(eco.profitPerPortion)}</p></div>
+                    <div><p class="text-[10px] text-slate-400">Margen</p><p class="text-xs font-bold text-lila-300">${eco.marginPct.toFixed(1)}%</p></div>
                   </div>
-
-                  <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
-                    <span>Costo total: <b class="text-slate-200">${money(eco.totalCost)}</b></span>
-                    <span>Ganancia total: <b class="${eco.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(eco.totalProfit)}</b></span>
-                  </div>
-
                   <div class="flex items-center gap-2">
-                    <button onclick="App.openCalculatorModal('${r.id}')" class="flex-1 py-2 rounded-xl bg-lila-500/15 border border-lila-500/40 text-xs font-semibold text-lila-300 hover:bg-lila-500/25">
-                      Ver insumos y compras
+                    <button onclick="App.openCalculatePortionsModal('${r.id}')" class="flex-1 py-2 rounded-xl bg-lila-500/15 border border-lila-500/40 text-xs font-semibold text-lila-300 hover:bg-lila-500/25">
+                      Calcular receta
                     </button>
-                    <button onclick="App.openRecipeModal('${r.id}')" class="w-9 h-9 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                    </button>
-                    <button onclick="App.deleteRecipe('${r.id}')" class="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
-                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                    </button>
+                    <button onclick="App.openRecipeModal('${r.id}')" class="w-9 h-9 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                    <button onclick="App.deleteRecipe('${r.id}')" class="w-9 h-9 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                   </div>
                 </div>
               `;
@@ -1198,56 +1122,85 @@
         `;
       },
 
-      openRecipeModal(recipeId = null) {
-        const r = recipeId
-          ? JSON.parse(JSON.stringify(DB.getRecipe(recipeId)))
-          : { name: '', category: 'Tortas', portions: 8, pricePerPortion: 4.5, steps: [{ id: uid('step'), name: 'Paso 1: Bizcocho', ingredients: [] }] };
+      /* Modal solo para pesar ingredientes por PORCIONES (separado por pasos + aviso de stock) */
+      openCalculatePortionsModal(recipeId) {
+        const recipe = DB.getRecipe(recipeId);
+        if (!recipe) return;
+        const initialPortions = Math.min(12, Math.max(1, Number(recipe.portions) || 12));
 
+        const renderBody = (portions) => {
+          const calc = DB.calcRecipeByPortions(recipe, portions);
+          return `
+            <div class="space-y-3">
+              ${calc.allOk
+                ? `<div class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-xs font-semibold">✓ Tienes insumos suficientes para preparar ${portions} porción(es).</div>`
+                : `<div class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 text-xs space-y-1">
+                    <p class="font-bold">⚠️ Faltan insumos para ${portions} porción(es):</p>
+                    ${calc.totals.filter(t => !t.ok).map(t => `<p>• ${t.supply.name}: faltan <b>${fmtQty(t.missing)} ${t.supply.unit}</b> (disponible: ${fmtQty(t.stock)} ${t.supply.unit})</p>`).join('')}
+                  </div>`
+              }
+              <div class="space-y-2.5">
+                ${calc.steps.map(step => `
+                  <div class="bg-bgBase border border-cardBorder rounded-xl p-3 space-y-1.5">
+                    <p class="text-xs font-bold text-lila-300">${step.name}</p>
+                    ${step.items.map(it => `
+                      <div class="flex items-center justify-between text-xs py-0.5 border-b border-cardBorder/50 last:border-0">
+                        <span class="text-slate-200">${it.name}</span>
+                        <span class="font-bold text-white">${fmtQty(it.qty)} ${it.unit}</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        };
+
+        UI.openModal(`Calcular receta · ${recipe.name}`, `
+          <div class="space-y-4">
+            <div class="bg-card border border-cardBorder rounded-xl p-3 flex items-center justify-between gap-3">
+              <div>
+                <label class="block text-xs font-bold text-white">Porciones a preparar</label>
+                <p class="text-[11px] text-slate-400">Receta base: ${recipe.portions} porciones</p>
+              </div>
+              <input id="calcPortionsInput" type="number" min="1" value="${initialPortions}" class="w-24 bg-bgBase border border-lila-500/60 outline-none rounded-xl px-3 py-2 text-sm font-bold text-white text-center" />
+            </div>
+            <div id="calcPortionsResult">${renderBody(initialPortions)}</div>
+          </div>
+        `);
+
+        document.getElementById('calcPortionsInput').oninput = (e) => {
+          const val = Math.max(1, Number(e.target.value) || 1);
+          document.getElementById('calcPortionsResult').innerHTML = renderBody(val);
+        };
+      },
+
+      openRecipeModal(recipeId = null) {
+        const r = recipeId ? JSON.parse(JSON.stringify(DB.getRecipe(recipeId))) : { name: '', category: 'Tortas', portions: 8, pricePerPortion: 4.5, steps: [{ id: uid('step'), name: 'Paso 1: Bizcocho', ingredients: [] }] };
         this.draftRecipeSteps = r.steps || [];
 
-        const html = `
+        UI.openModal(recipeId ? 'Editar Receta' : 'Nueva Receta', `
           <form id="recipeForm" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la receta</label>
-                <input name="name" required value="${r.name}" placeholder="Ej: Torta de Chocolate" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Categoría</label>
-                <input name="category" value="${r.category || ''}" placeholder="Ej: Tortas" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
-              </div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Nombre</label><input name="name" required value="${r.name}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2 text-sm text-white" /></div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Categoría</label><input name="category" value="${r.category || ''}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2 text-sm text-white" /></div>
             </div>
-
             <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Porciones fijas</label>
-                <input id="recPortionsInput" name="portions" type="number" min="1" required value="${r.portions || 8}" oninput="App.updateDraftRecipeSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm font-bold text-white" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Precio venta/porción (USD)</label>
-                <input id="recPriceInput" name="pricePerPortion" type="number" step="0.01" min="0" required value="${r.pricePerPortion || 0}" oninput="App.updateDraftRecipeSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm font-bold text-white" />
-              </div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Porciones fijas</label><input id="recPortionsInput" name="portions" type="number" min="1" required value="${r.portions || 8}" oninput="App.updateDraftRecipeSummary()" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2 text-sm font-bold text-white" /></div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Precio/porción (USD)</label><input id="recPriceInput" name="pricePerPortion" type="number" step="0.01" min="0" required value="${r.pricePerPortion || 0}" oninput="App.updateDraftRecipeSummary()" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2 text-sm font-bold text-white" /></div>
             </div>
-
-            <div id="draftRecipeEconomics" class="bg-card border border-lila-500/30 rounded-xl p-3 text-xs space-y-1"></div>
-
+            <div id="draftRecipeEconomics" class="bg-card border border-lila-500/30 rounded-xl p-3 text-xs"></div>
             <div class="space-y-2.5">
               <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-lila-300 uppercase tracking-wide">Pasos e Ingredientes (total receta)</label>
+                <label class="text-xs font-bold text-lila-300 uppercase">Pasos e Ingredientes</label>
                 <button type="button" onclick="App.addDraftStep()" class="px-2.5 py-1 rounded-lg bg-lila-500/20 border border-lila-500/40 text-[11px] font-semibold text-lila-300">+ Paso</button>
               </div>
               <div id="draftStepsContainer" class="space-y-3"></div>
             </div>
-
-            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              ${recipeId ? 'Guardar receta' : 'Crear receta'}
-            </button>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">${recipeId ? 'Guardar receta' : 'Crear receta'}</button>
           </form>
-        `;
-
-        UI.openModal(recipeId ? 'Editar Receta' : 'Nueva Receta', html);
+        `);
         this.renderDraftSteps();
-
         document.getElementById('recipeForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
@@ -1256,70 +1209,45 @@
             category: fd.get('category').trim() || 'General',
             portions: Math.max(1, Number(fd.get('portions')) || 1),
             pricePerPortion: Number(fd.get('pricePerPortion')) || 0,
-            steps: this.draftRecipeSteps.map(s => ({
-              id: s.id,
-              name: s.name.trim() || 'Paso',
-              ingredients: s.ingredients.filter(i => i.supplyId && Number(i.qty) > 0)
-            })),
+            steps: this.draftRecipeSteps.map(s => ({ id: s.id, name: s.name.trim() || 'Paso', ingredients: s.ingredients.filter(i => i.supplyId && Number(i.qty) > 0) })),
             updatedAt: Date.now()
           };
           if (recipeId) {
             const idx = DB.data.recipes.findIndex(x => x.id === recipeId);
             if (idx >= 0) DB.data.recipes[idx] = { ...DB.data.recipes[idx], ...payload };
-            UI.toast('Receta actualizada');
           } else {
             DB.data.recipes.push({ id: uid('rec'), ...payload });
-            UI.toast('Receta creada');
           }
           DB.save();
           UI.closeModal();
           this.render();
+          UI.toast('Receta guardada');
         };
       },
 
       renderDraftSteps() {
         const container = document.getElementById('draftStepsContainer');
         if (!container) return;
-
         container.innerHTML = this.draftRecipeSteps.map((step, sIdx) => `
           <div class="bg-bgBase border border-cardBorder rounded-xl p-3 space-y-2.5">
             <div class="flex items-center gap-2">
-              <input
-                type="text"
-                value="${step.name}"
-                oninput="App.draftRecipeSteps[${sIdx}].name = this.value"
-                placeholder="Nombre del paso"
-                class="flex-1 bg-card border border-cardBorder focus:border-lila-500 outline-none rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white"
-              />
+              <input type="text" value="${step.name}" oninput="App.draftRecipeSteps[${sIdx}].name = this.value" class="flex-1 bg-card border border-cardBorder rounded-lg px-2.5 py-1.5 text-xs font-semibold text-white outline-none" />
               <button type="button" onclick="App.draftRecipeSteps.splice(${sIdx},1); App.renderDraftSteps();" class="w-7 h-7 rounded-lg bg-rose-500/15 text-rose-400 text-xs font-bold">×</button>
             </div>
-
             <div class="space-y-2">
               ${step.ingredients.map((ing, iIdx) => `
                 <div class="flex items-center gap-1.5">
                   <select onchange="App.draftRecipeSteps[${sIdx}].ingredients[${iIdx}].supplyId = this.value; App.updateDraftRecipeSummary();" class="flex-1 bg-card border border-cardBorder rounded-lg px-2 py-1.5 text-[11px] text-white outline-none">
                     ${DB.data.supplies.map(s => `<option value="${s.id}" ${s.id === ing.supplyId ? 'selected' : ''}>${s.name} (${s.unit})</option>`).join('')}
                   </select>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value="${ing.qty ?? ing.qtyPerPortion ?? 0}"
-                    oninput="App.draftRecipeSteps[${sIdx}].ingredients[${iIdx}].qty = Number(this.value); App.updateDraftRecipeSummary();"
-                    placeholder="Cant."
-                    class="w-20 bg-card border border-cardBorder rounded-lg px-2 py-1.5 text-[11px] text-white outline-none"
-                  />
+                  <input type="number" step="0.01" min="0" value="${ing.qty ?? 0}" oninput="App.draftRecipeSteps[${sIdx}].ingredients[${iIdx}].qty = Number(this.value); App.updateDraftRecipeSummary();" class="w-20 bg-card border border-cardBorder rounded-lg px-2 py-1.5 text-[11px] text-white outline-none" />
                   <button type="button" onclick="App.draftRecipeSteps[${sIdx}].ingredients.splice(${iIdx},1); App.renderDraftSteps();" class="w-7 h-7 rounded-lg bg-card border border-cardBorder text-slate-400 hover:text-rose-400 text-xs">×</button>
                 </div>
               `).join('')}
             </div>
-
-            <button type="button" onclick="App.addDraftIngredient(${sIdx})" class="text-[11px] font-semibold text-lila-400 hover:text-lila-300">
-              + Agregar insumo a este paso
-            </button>
+            <button type="button" onclick="App.addDraftIngredient(${sIdx})" class="text-[11px] font-semibold text-lila-400 hover:text-lila-300">+ Agregar insumo a este paso</button>
           </div>
         `).join('');
-
         this.updateDraftRecipeSummary();
       },
 
@@ -1329,128 +1257,30 @@
         const portions = Math.max(1, Number(document.getElementById('recPortionsInput')?.value) || 1);
         const pricePerPortion = Number(document.getElementById('recPriceInput')?.value) || 0;
         const eco = DB.calcRecipeEconomics({ portions, pricePerPortion, steps: this.draftRecipeSteps });
-
-        box.innerHTML = `
-          <div class="grid grid-cols-2 gap-2">
-            <div>Costo total receta: <b class="text-white">${money(eco.totalCost)}</b></div>
-            <div>Costo/porción: <b class="text-white">${money(eco.costPerPortion)}</b></div>
-            <div>Ganancia/porción: <b class="${eco.profitPerPortion >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(eco.profitPerPortion)}</b></div>
-            <div>Ganancia total: <b class="${eco.totalProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(eco.totalProfit)} (${eco.marginPct.toFixed(1)}%)</b></div>
-          </div>
-        `;
+        box.innerHTML = `<div class="grid grid-cols-2 gap-2"><div>Costo total: <b class="text-white">${money(eco.totalCost)}</b></div><div>Costo/porc.: <b class="text-white">${money(eco.costPerPortion)}</b></div><div>Ganancia/porc.: <b class="text-emerald-400">${money(eco.profitPerPortion)}</b></div><div>Ganancia total: <b class="text-emerald-400">${money(eco.totalProfit)}</b></div></div>`;
       },
 
-      addDraftStep() {
-        this.draftRecipeSteps.push({ id: uid('step'), name: `Paso ${this.draftRecipeSteps.length + 1}`, ingredients: [] });
-        this.renderDraftSteps();
-      },
-
+      addDraftStep() { this.draftRecipeSteps.push({ id: uid('step'), name: `Paso ${this.draftRecipeSteps.length + 1}`, ingredients: [] }); this.renderDraftSteps(); },
       addDraftIngredient(stepIdx) {
-        if (DB.data.supplies.length === 0) {
-          UI.toast('Primero crea insumos en la pestaña Insumos', 'error');
-          return;
-        }
+        if (!DB.data.supplies.length) return UI.toast('Primero crea insumos', 'error');
         this.draftRecipeSteps[stepIdx].ingredients.push({ supplyId: DB.data.supplies[0].id, qty: 100 });
         this.renderDraftSteps();
       },
-
       deleteRecipe(recipeId) {
         const r = DB.getRecipe(recipeId);
-        UI.confirm(`¿Eliminar la receta <b>${r?.name}</b>?`, () => {
-          DB.data.recipes = DB.data.recipes.filter(x => x.id !== recipeId);
-          DB.save();
-          this.render();
-          UI.toast('Receta eliminada', 'info');
-        });
-      },
-
-      openCalculatorModal(recipeId) {
-        const recipe = DB.getRecipe(recipeId);
-        if (!recipe) return;
-        const eco = DB.calcRecipeEconomics(recipe);
-
-        const renderCalc = (batches) => {
-          const reqs = DB.calcRecipeRequirements(recipe, batches);
-          const missing = reqs.filter(x => x.missing > 0);
-          const totalBuyCost = missing.reduce((acc, x) => acc + x.subtotalCost, 0);
-
-          return `
-            <div class="space-y-3">
-              <div class="bg-card border border-cardBorder rounded-xl p-3 grid grid-cols-2 gap-2 text-xs">
-                <div>Porciones totales: <b class="text-white">${eco.portions * batches}</b></div>
-                <div>Costo materia prima: <b class="text-white">${money(eco.totalCost * batches)}</b></div>
-                <div>Venta estimada: <b class="text-lila-400">${money(eco.pricePerPortion * eco.portions * batches)}</b></div>
-                <div>Ganancia est.: <b class="text-emerald-400">${money(eco.totalProfit * batches)}</b></div>
-              </div>
-
-              <div class="space-y-2">
-                ${reqs.length === 0 ? `<p class="text-xs text-slate-400 text-center py-2">Esta receta no tiene insumos vinculados.</p>` : reqs.map(item => `
-                  <div class="bg-bgBase border ${item.missing > 0 ? 'border-rose-500/40' : 'border-cardBorder'} rounded-xl p-2.5 text-xs space-y-1">
-                    <div class="flex items-center justify-between">
-                      <p class="font-semibold text-white">${item.name}</p>
-                      <p class="font-bold text-slate-200">Req: ${item.required} ${item.unit}</p>
-                    </div>
-                    <div class="flex items-center justify-between text-[11px]">
-                      <span class="text-slate-400">Stock: ${item.stock} ${item.unit}</span>
-                      ${item.missing > 0
-                        ? `<span class="font-bold text-rose-400">Faltan ${item.missing} ${item.unit} → Comprar ${item.presentationsToBuy} pres. (${item.presentationSize} ${item.unit}) - Subtotal: ${money(item.subtotalCost)}</span>`
-                        : `<span class="font-semibold text-emerald-400">Alcanza ✓</span>`
-                      }
-                    </div>
-                  </div>
-                `).join('')}
-              </div>
-
-              ${missing.length > 0 ? `
-                <button onclick="App.createPOFromMissing('${recipe.id}', ${batches})" class="w-full py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold hover:bg-amber-500/30">
-                  Crear Orden de Compra (${missing.length} faltante${missing.length === 1 ? '' : 's'} · Total ${money(totalBuyCost)})
-                </button>
-              ` : `
-                <div class="py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-center text-xs font-semibold text-emerald-300">
-                  Tienes insumos suficientes para ${batches} preparación(es).
-                </div>
-              `}
-            </div>
-          `;
-        };
-
-        UI.openModal(`Insumos: ${recipe.name}`, `
-          <div class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1.5">Cantidad de recetas / tandas (${recipe.portions} porc. c/u)</label>
-              <input id="calcBatchesInput" type="number" min="1" value="1" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
-            </div>
-            <div id="calcResults">${renderCalc(1)}</div>
-          </div>
-        `);
-
-        document.getElementById('calcBatchesInput').oninput = (e) => {
-          const val = Math.max(1, Number(e.target.value) || 1);
-          document.getElementById('calcResults').innerHTML = renderCalc(val);
-        };
+        UI.confirm(`¿Eliminar la receta <b>${r?.name}</b>?`, () => { DB.data.recipes = DB.data.recipes.filter(x => x.id !== recipeId); DB.save(); this.render(); UI.toast('Receta eliminada', 'info'); });
       },
 
       createPOFromMissing(recipeId, batches) {
         const recipe = DB.getRecipe(recipeId);
         if (!recipe) return;
         const missing = DB.calcRecipeRequirements(recipe, batches).filter(x => x.missing > 0);
-        if (missing.length === 0) return;
-
+        if (!missing.length) return;
         DB.data.purchaseOrders.push({
           id: uid('po'),
           title: `Compra para ${recipe.name} (${batches} tanda${batches === 1 ? '' : 's'})`,
           notes: '',
-          items: missing.map(m => ({
-            supplyId: m.supplyId,
-            name: m.name,
-            unit: m.unit,
-            missing: m.missing,
-            presentationSize: m.presentationSize,
-            presentationsToBuy: m.presentationsToBuy,
-            qty: m.presentationsToBuy * m.presentationSize,
-            subtotalCost: m.subtotalCost,
-            checked: false
-          })),
+          items: missing.map(m => ({ supplyId: m.supplyId, name: m.name, unit: m.unit, missing: m.missing, presentationSize: m.presentationSize, presentationsToBuy: m.presentationsToBuy, qty: m.presentationsToBuy * m.presentationSize, subtotalCost: m.subtotalCost, checked: false })),
           status: 'pendiente',
           createdAt: Date.now(),
           updatedAt: Date.now()
@@ -1461,306 +1291,125 @@
         this.switchTab('inicio');
       },
 
-      receivePurchaseOrder(poId) {
-        const po = DB.data.purchaseOrders.find(x => x.id === poId);
-        if (!po) return;
-        po.items.forEach(item => {
-          const sup = DB.getSupply(item.supplyId);
-          if (sup) {
-            const addQty = Number(item.qty) || (item.presentationsToBuy * (sup.presentationSize || 1));
-            sup.stock = Number(((Number(sup.stock) || 0) + addQty).toFixed(2));
-            sup.updatedAt = Date.now();
-          }
-        });
-        po.status = 'recibida';
-        po.receivedAt = Date.now();
-        DB.save();
-        UI.toast('Presentaciones recibidas y sumadas al stock');
-        this.render();
-      },
-
-      /* ---------------------------------------------------------------
-       * VISTA 4: INSUMOS (PRESENTACIÓN Y COSTO UNITARIO AUTOMÁTICO)
-       * --------------------------------------------------------------- */
+      /* VISTA 4: INSUMOS */
       renderSupplies() {
         const pos = DB.data.purchaseOrders || [];
         return `
           <div class="animate-fade space-y-4">
             <div class="space-y-3">
               <div class="flex items-center justify-between">
-                <div>
-                  <h2 class="text-base font-bold text-white">Insumos y Presentaciones</h2>
-                  <p class="text-[11px] text-slate-400">Costo unitario calculado automáticamente</p>
-                </div>
-                <button onclick="App.openSupplyModal()" class="glow-lila-sm px-3.5 py-2 rounded-xl bg-lila-500 hover:bg-lila-400 text-white text-xs font-bold flex items-center gap-1.5">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-                  Agregar
-                </button>
+                <div><h2 class="text-base font-bold text-white">Insumos y Presentaciones</h2><p class="text-[11px] text-slate-400">Costo unitario calculado automáticamente</p></div>
+                <button onclick="App.openSupplyModal()" class="glow-lila-sm px-3.5 py-2 rounded-xl bg-lila-500 hover:bg-lila-400 text-white text-xs font-bold flex items-center gap-1.5"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Agregar</button>
               </div>
-
               ${DB.data.supplies.map(s => {
                 const isLow = Number(s.stock) <= Number(s.minStock || 0);
                 const unitCost = DB.getSupplyUnitCost(s);
                 return `
                   <div class="bg-card border ${isLow ? 'border-amber-500/50' : 'border-cardBorder'} rounded-2xl p-3.5 flex items-center justify-between gap-2">
                     <div class="min-w-0">
-                      <div class="flex items-center gap-2">
-                        <p class="text-sm font-bold text-white truncate">${s.name}</p>
-                        ${isLow ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Stock bajo</span>` : ''}
-                      </div>
-                      <p class="text-[11px] text-slate-400 mt-0.5">
-                        Presentación: <b class="text-slate-200">${s.presentationSize} ${s.unit}</b> a <b class="text-lila-300">${money(s.presentationPrice)}</b> (${money4(unitCost)}/${s.unit})
-                      </p>
-                      <p class="text-xs text-slate-400 mt-0.5">
-                        Stock actual: <span class="text-white font-bold">${s.stock} ${s.unit}</span>
-                      </p>
+                      <div class="flex items-center gap-2"><p class="text-sm font-bold text-white truncate">${s.name}</p>${isLow ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">Stock bajo</span>` : ''}</div>
+                      <p class="text-[11px] text-slate-400 mt-0.5">Presentación: <b class="text-slate-200">${s.presentationSize} ${s.unit}</b> a <b class="text-lila-300">${money(s.presentationPrice)}</b> (${money4(unitCost)}/${s.unit})</p>
+                      <p class="text-xs text-slate-400 mt-0.5">Stock actual: <span class="text-white font-bold">${s.stock} ${s.unit}</span></p>
                     </div>
                     <div class="flex items-center gap-1.5 flex-shrink-0">
-                      <button onclick="App.adjustSupply('${s.id}', -100)" class="w-7 h-7 rounded-lg bg-bgBase border border-cardBorder text-slate-300 hover:text-white text-xs font-bold">-</button>
+                      <button onclick="App.adjustSupply('${s.id}', -100)" class="w-7 h-7 rounded-lg bg-bgBase border border-cardBorder text-slate-300 text-xs font-bold">-</button>
                       <button onclick="App.adjustSupply('${s.id}', 100)" class="w-7 h-7 rounded-lg bg-lila-500/15 border border-lila-500/40 text-lila-300 text-xs font-bold">+</button>
-                      <button onclick="App.openSupplyModal('${s.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 hover:text-lila-400 flex items-center justify-center">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                      </button>
-                      <button onclick="App.deleteSupply('${s.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
-                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                      </button>
+                      <button onclick="App.openSupplyModal('${s.id}')" class="w-8 h-8 rounded-xl bg-bgBase border border-cardBorder text-slate-300 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg></button>
+                      <button onclick="App.deleteSupply('${s.id}')" class="w-8 h-8 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                     </div>
                   </div>
                 `;
               }).join('')}
             </div>
-
-            <!-- Órdenes de Compra en Insumos -->
             <section class="space-y-2.5 pt-2 border-t border-cardBorder">
-              <div class="flex items-center justify-between">
-                <h3 class="text-sm font-bold text-white">Órdenes de Compra</h3>
-                <span class="text-xs font-semibold text-lila-400">${pos.length} total</span>
-              </div>
-              ${pos.length === 0 ? `
-                <div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">
-                  No hay órdenes de compra registradas.
-                </div>
-              ` : pos.map(po => this.renderPOCard(po)).join('')}
+              <div class="flex items-center justify-between"><h3 class="text-sm font-bold text-white">Órdenes de Compra</h3><span class="text-xs font-semibold text-lila-400">${pos.length} total</span></div>
+              ${pos.length === 0 ? `<div class="bg-card border border-cardBorder rounded-2xl p-4 text-center text-xs text-slate-400">No hay órdenes de compra registradas.</div>` : pos.map(po => this.renderPOCard(po)).join('')}
             </section>
           </div>
         `;
       },
 
-      deleteSupply(supplyId) {
-        const s = DB.getSupply(supplyId);
-        UI.confirm(`¿Eliminar el insumo <b>${s?.name}</b>? Esta acción no se puede deshacer.`, () => {
-          DB.data.supplies = DB.data.supplies.filter(x => x.id !== supplyId);
-          DB.save();
-          this.render();
-          UI.toast('Insumo eliminado', 'info');
-        });
-      },
-
-      adjustSupply(id, delta) {
-        const s = DB.getSupply(id);
-        if (!s) return;
-        s.stock = Math.max(0, Number((Number(s.stock) + delta).toFixed(2)));
-        s.updatedAt = Date.now();
-        DB.save();
-        this.render();
-      },
-
+      adjustSupply(id, delta) { const s = DB.getSupply(id); if (!s) return; s.stock = Math.max(0, Number((Number(s.stock) + delta).toFixed(2))); s.updatedAt = Date.now(); DB.save(); this.render(); },
+      deleteSupply(supplyId) { const s = DB.getSupply(supplyId); UI.confirm(`¿Eliminar <b>${s?.name}</b>?`, () => { DB.data.supplies = DB.data.supplies.filter(x => x.id !== supplyId); DB.save(); this.render(); UI.toast('Insumo eliminado', 'info'); }); },
       openSupplyModal(supplyId = null) {
         const s = supplyId ? DB.getSupply(supplyId) : { name: '', unit: 'g', presentationSize: 1000, presentationPrice: 1.5, stock: 0, minStock: 200 };
         UI.openModal(supplyId ? 'Editar Insumo' : 'Nuevo Insumo', `
           <form id="supplyForm" class="space-y-3.5">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre del insumo</label>
-              <input name="name" required value="${s.name}" placeholder="Ej: Harina de trigo" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Nombre</label><input name="name" required value="${s.name}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
+            <div class="grid grid-cols-2 gap-3">
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Unidad</label><input id="supUnitIn" name="unit" required value="${s.unit}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Stock actual</label><input name="stock" type="number" step="0.01" min="0" required value="${s.stock}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Unidad base (g, ml, und)</label>
-                <input id="supUnitIn" name="unit" required value="${s.unit}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Stock actual (unidad base)</label>
-                <input name="stock" type="number" step="0.01" min="0" required value="${s.stock}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Tamaño presentación</label>
-                <input id="supSizeIn" name="presentationSize" type="number" step="0.01" min="0.01" required value="${s.presentationSize}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Precio presentación (USD)</label>
-                <input id="supPriceIn" name="presentationPrice" type="number" step="0.01" min="0" required value="${s.presentationPrice}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-              </div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Tamaño presentación</label><input id="supSizeIn" name="presentationSize" type="number" step="0.01" min="0.01" required value="${s.presentationSize}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Precio presentación</label><input id="supPriceIn" name="presentationPrice" type="number" step="0.01" min="0" required value="${s.presentationPrice}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
             </div>
             <div id="unitCostPreview" class="bg-card border border-lila-500/30 rounded-xl p-2.5 text-xs text-center text-lila-300 font-semibold"></div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Stock mínimo (alerta)</label>
-              <input name="minStock" type="number" step="0.01" min="0" value="${s.minStock || 0}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-            </div>
-            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              ${supplyId ? 'Guardar cambios' : 'Crear insumo'}
-            </button>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Stock mínimo</label><input name="minStock" type="number" step="0.01" min="0" value="${s.minStock || 0}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">${supplyId ? 'Guardar cambios' : 'Crear insumo'}</button>
           </form>
         `);
-
         const updateUC = () => {
           const unit = document.getElementById('supUnitIn').value || 'g';
           const size = Math.max(0.01, Number(document.getElementById('supSizeIn').value) || 1);
           const price = Number(document.getElementById('supPriceIn').value) || 0;
           document.getElementById('unitCostPreview').textContent = `Costo unitario automático: ${money4(price / size)} / ${unit}`;
         };
-        document.getElementById('supUnitIn').oninput = updateUC;
-        document.getElementById('supSizeIn').oninput = updateUC;
-        document.getElementById('supPriceIn').oninput = updateUC;
+        ['supUnitIn', 'supSizeIn', 'supPriceIn'].forEach(id => document.getElementById(id).oninput = updateUC);
         updateUC();
-
         document.getElementById('supplyForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const payload = {
-            name: fd.get('name').trim(),
-            unit: fd.get('unit').trim(),
-            presentationSize: Math.max(0.01, Number(fd.get('presentationSize')) || 1),
-            presentationPrice: Number(fd.get('presentationPrice')) || 0,
-            stock: Number(fd.get('stock')) || 0,
-            minStock: Number(fd.get('minStock')) || 0,
-            updatedAt: Date.now()
-          };
-          if (supplyId) {
-            const idx = DB.data.supplies.findIndex(x => x.id === supplyId);
-            if (idx >= 0) DB.data.supplies[idx] = { ...DB.data.supplies[idx], ...payload };
-            UI.toast('Insumo actualizado');
-          } else {
-            DB.data.supplies.push({ id: uid('sup'), ...payload });
-            UI.toast('Insumo agregado');
-          }
-          DB.save();
-          UI.closeModal();
-          this.render();
+          const payload = { name: fd.get('name').trim(), unit: fd.get('unit').trim(), presentationSize: Math.max(0.01, Number(fd.get('presentationSize')) || 1), presentationPrice: Number(fd.get('presentationPrice')) || 0, stock: Number(fd.get('stock')) || 0, minStock: Number(fd.get('minStock')) || 0, updatedAt: Date.now() };
+          if (supplyId) { const idx = DB.data.supplies.findIndex(x => x.id === supplyId); if (idx >= 0) DB.data.supplies[idx] = { ...DB.data.supplies[idx], ...payload }; }
+          else { DB.data.supplies.push({ id: uid('sup'), ...payload }); }
+          DB.save(); UI.closeModal(); this.render(); UI.toast('Insumo guardado');
         };
       },
 
-      /* ---------------------------------------------------------------
-       * MODALES DE NUEVO PEDIDO, VENDER DISPONIBLES, DETALLES Y ABONOS
-       * --------------------------------------------------------------- */
+      /* PEDIDOS, ABONOS Y VENTA DE DISPONIBLES */
       openOrderModal() {
-        if (DB.data.recipes.length === 0) {
-          UI.toast('Primero crea una receta en la pestaña Recetas', 'error');
-          return;
-        }
-        if (DB.data.clients.length === 0) {
-          UI.toast('Primero crea al menos un cliente', 'error');
-          return;
-        }
-
+        if (!DB.data.recipes.length || !DB.data.clients.length) return UI.toast('Crea al menos una receta y un cliente', 'error');
         this.draftOrderClients = [{ clientId: DB.data.clients[0].id, portions: 1 }];
-
-        const html = `
+        UI.openModal('Nuevo Pedido', `
           <form id="orderForm" class="space-y-4">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Receta</label>
-                <select id="orderRecipeSel" name="recipeId" onchange="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white">
-                  ${DB.data.recipes.map(r => `<option value="${r.id}">${r.name} (${r.portions} porc. · ${money(r.pricePerPortion)} c/u)</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-300 mb-1">Tandas</label>
-                <input id="orderBatchesIn" type="number" name="batches" min="1" value="1" required oninput="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white text-center" />
-              </div>
+              <div class="sm:col-span-2"><label class="block text-xs font-semibold text-slate-300 mb-1">Receta</label><select id="orderRecipeSel" name="recipeId" onchange="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white">${DB.data.recipes.map(r => `<option value="${r.id}">${r.name} (${r.portions} porc. · ${money(r.pricePerPortion)} c/u)</option>`).join('')}</select></div>
+              <div><label class="block text-xs font-semibold text-slate-300 mb-1">Tandas</label><input id="orderBatchesIn" type="number" name="batches" min="1" value="1" required oninput="App.updateOrderStockSummary()" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm font-bold text-white text-center" /></div>
             </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Fecha de entrega</label>
-              <input type="date" name="deliveryDate" required value="${todayISO()}" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white" />
-            </div>
-
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Fecha de entrega</label><input type="date" name="deliveryDate" required value="${todayISO()}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white" /></div>
             <div class="space-y-2">
-              <div class="flex items-center justify-between">
-                <label class="text-xs font-bold text-lila-300 uppercase">Clientes y porciones</label>
-                <button type="button" onclick="App.addDraftOrderClient()" class="px-2.5 py-1 rounded-lg bg-lila-500/20 border border-lila-500/40 text-[11px] font-semibold text-lila-300">+ Añadir cliente</button>
-              </div>
+              <div class="flex items-center justify-between"><label class="text-xs font-bold text-lila-300 uppercase">Clientes y porciones</label><button type="button" onclick="App.addDraftOrderClient()" class="px-2.5 py-1 rounded-lg bg-lila-500/20 border border-lila-500/40 text-[11px] font-semibold text-lila-300">+ Añadir cliente</button></div>
               <div id="draftOrderClientsContainer" class="space-y-2"></div>
             </div>
-
             <div id="orderStockSummary" class="rounded-xl p-3 bg-card border border-cardBorder text-xs space-y-1"></div>
-
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Notas (opcional)</label>
-              <input name="notes" placeholder="Ej: Entregar en la tarde..." class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2 text-sm text-white" />
-            </div>
-
-            <button type="submit" class="w-full glow-lila bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              Crear Pedido
-            </button>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Notas</label><input name="notes" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2 text-sm text-white" /></div>
+            <button type="submit" class="w-full glow-lila bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">Crear Pedido</button>
           </form>
-        `;
-
-        UI.openModal('Nuevo Pedido', html);
+        `);
         this.renderDraftOrderClients();
-
         document.getElementById('orderForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
           const recipe = DB.getRecipe(fd.get('recipeId'));
           const batches = Math.max(1, Number(fd.get('batches')) || 1);
           const totalPortions = recipe.portions * batches;
-          const clientsClean = this.draftOrderClients
-            .filter(x => x.clientId && Number(x.portions) > 0)
-            .map(x => ({ clientId: x.clientId, portions: Number(x.portions), paidAmount: 0, createdAt: Date.now() }));
-
-          const totalAssigned = clientsClean.reduce((a, b) => a + b.portions, 0);
-          if (totalAssigned > totalPortions) {
-            UI.toast(`No puedes asignar más de ${totalPortions} porciones (${batches} tanda(s))`, 'error');
-            return;
-          }
-
-          DB.data.orders.push({
-            id: uid('ord'),
-            recipeId: recipe.id,
-            recipeName: recipe.name,
-            batches,
-            totalPortions,
-            pricePerPortion: recipe.pricePerPortion,
-            deliveryDate: fd.get('deliveryDate'),
-            status: 'pendiente',
-            clients: clientsClean,
-            notes: fd.get('notes').trim(),
-            createdAt: Date.now(),
-            updatedAt: Date.now()
-          });
-          DB.save();
-          UI.closeModal();
-          UI.toast(`Pedido creado (${batches} tanda${batches === 1 ? '' : 's'} · ${totalPortions} porc.)`);
-          this.render();
+          const clientsClean = this.draftOrderClients.filter(x => x.clientId && Number(x.portions) > 0).map(x => ({ clientId: x.clientId, portions: Number(x.portions), paidAmount: 0, createdAt: Date.now() }));
+          if (clientsClean.reduce((a, b) => a + b.portions, 0) > totalPortions) return UI.toast('Excede el total de porciones', 'error');
+          DB.data.orders.push({ id: uid('ord'), recipeId: recipe.id, recipeName: recipe.name, batches, totalPortions, pricePerPortion: recipe.pricePerPortion, deliveryDate: fd.get('deliveryDate'), status: 'pendiente', clients: clientsClean, notes: fd.get('notes').trim(), createdAt: Date.now(), updatedAt: Date.now() });
+          DB.save(); UI.closeModal(); this.render(); UI.toast('Pedido creado');
         };
       },
 
-      addDraftOrderClient() {
-        this.draftOrderClients.push({ clientId: DB.data.clients[0].id, portions: 1 });
-        this.renderDraftOrderClients();
-      },
-
+      addDraftOrderClient() { this.draftOrderClients.push({ clientId: DB.data.clients[0].id, portions: 1 }); this.renderDraftOrderClients(); },
       renderDraftOrderClients() {
         const container = document.getElementById('draftOrderClientsContainer');
         if (!container) return;
-
         container.innerHTML = this.draftOrderClients.map((row, idx) => {
           const cli = DB.getClient(row.clientId);
           const col = getColorObj(cli?.color);
-          return `
-            <div class="flex items-center gap-2">
-              <span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background:${col.hex};"></span>
-              <select onchange="App.draftOrderClients[${idx}].clientId = this.value; App.renderDraftOrderClients();" class="flex-1 bg-bgBase border border-cardBorder rounded-xl px-2.5 py-2 text-xs text-white outline-none">
-                ${DB.data.clients.map(c => `<option value="${c.id}" ${c.id === row.clientId ? 'selected' : ''}>${c.name}</option>`).join('')}
-              </select>
-              <input type="number" min="1" value="${row.portions}" oninput="App.draftOrderClients[${idx}].portions = Number(this.value); App.updateOrderStockSummary();" class="w-20 bg-bgBase border border-cardBorder rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none text-center" />
-              <button type="button" onclick="App.draftOrderClients.splice(${idx},1); App.renderDraftOrderClients();" class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-bold">×</button>
-            </div>
-          `;
+          return `<div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-full flex-shrink-0" style="background:${col.hex};"></span><select onchange="App.draftOrderClients[${idx}].clientId = this.value; App.renderDraftOrderClients();" class="flex-1 bg-bgBase border border-cardBorder rounded-xl px-2.5 py-2 text-xs text-white outline-none">${DB.data.clients.map(c => `<option value="${c.id}" ${c.id === row.clientId ? 'selected' : ''}>${c.name}</option>`).join('')}</select><input type="number" min="1" value="${row.portions}" oninput="App.draftOrderClients[${idx}].portions = Number(this.value); App.updateOrderStockSummary();" class="w-20 bg-bgBase border border-cardBorder rounded-xl px-2.5 py-2 text-xs font-bold text-white outline-none text-center" /><button type="button" onclick="App.draftOrderClients.splice(${idx},1); App.renderDraftOrderClients();" class="w-8 h-8 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-bold">×</button></div>`;
         }).join('');
-
         this.updateOrderStockSummary();
       },
 
@@ -1772,90 +1421,30 @@
         const batches = Math.max(1, Number(document.getElementById('orderBatchesIn')?.value) || 1);
         const totalPortions = recipe.portions * batches;
         const assigned = this.draftOrderClients.reduce((a, b) => a + (Number(b.portions) || 0), 0);
-        const avail = Math.max(0, totalPortions - assigned);
         const missing = DB.calcRecipeRequirements(recipe, batches).filter(x => x.missing > 0);
-
-        summary.innerHTML = `
-          <p class="text-[11px] font-semibold text-lila-300">${batches} tanda${batches === 1 ? '' : 's'} × ${recipe.portions} porciones = <b class="text-white">${totalPortions} porciones totales</b></p>
-          <div class="flex items-center justify-between pt-0.5">
-            <span class="text-slate-300">Asignadas: <b class="text-white">${assigned}/${totalPortions}</b></span>
-            <span class="font-bold ${assigned > totalPortions ? 'text-rose-400' : 'text-lila-300'}">${assigned > totalPortions ? 'Excede el límite' : `Disponibles: ${avail}`}</span>
-          </div>
-          ${missing.length > 0
-            ? `<div class="pt-1 space-y-1.5">
-                <p class="text-amber-300 text-[11px]">Faltan insumos: ${missing.map(m => `${m.name} (${m.presentationsToBuy} pres.)`).join(', ')}</p>
-                <button type="button" onclick="App.createPOFromMissing('${recipe.id}', ${batches})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">
-                  Generar orden de compra para ${batches} tanda${batches === 1 ? '' : 's'}
-                </button>
-              </div>`
-            : `<p class="text-emerald-400 text-[11px]">Stock suficiente para ${batches} tanda${batches === 1 ? '' : 's'} ✓</p>`
-          }
-        `;
+        summary.innerHTML = `<p class="text-[11px] font-semibold text-lila-300">${batches} tanda(s) × ${recipe.portions} porc. = <b class="text-white">${totalPortions} porciones</b></p><div class="flex items-center justify-between pt-0.5"><span class="text-slate-300">Asignadas: <b class="text-white">${assigned}/${totalPortions}</b></span><span class="font-bold ${assigned > totalPortions ? 'text-rose-400' : 'text-lila-300'}">${assigned > totalPortions ? 'Excede el límite' : `Disponibles: ${Math.max(0, totalPortions - assigned)}`}</span></div>${missing.length > 0 ? `<div class="pt-1 space-y-1.5"><p class="text-amber-300 text-[11px]">Faltan: ${missing.map(m => `${m.name} (${m.presentationsToBuy} pres.)`).join(', ')}</p><button type="button" onclick="App.createPOFromMissing('${recipe.id}', ${batches})" class="px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-bold">Generar orden de compra</button></div>` : `<p class="text-emerald-400 text-[11px]">Stock suficiente ✓</p>`}`;
       },
 
-      /* Vender porciones disponibles directamente */
       openSellAvailableModal(orderId) {
         const order = DB.data.orders.find(o => o.id === orderId);
         if (!order) return;
         const t = DB.calcOrderTotals(order);
-        if (t.availablePortions <= 0) {
-          UI.toast('No quedan porciones disponibles en este pedido', 'info');
-          return;
-        }
-
-        const html = `
+        if (t.availablePortions <= 0) return UI.toast('No quedan porciones disponibles', 'info');
+        UI.openModal('Vender porciones disponibles', `
           <form id="sellAvailForm" class="space-y-4">
-            <div class="bg-card border border-lila-500/30 rounded-xl p-3 text-xs flex justify-between">
-              <span class="text-slate-300">${order.recipeName}</span>
-              <b class="text-lila-300">${t.availablePortions} disponible(s)</b>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Cliente</label>
-              <select id="sellClientSel" name="clientId" class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white">
-                ${DB.data.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Cantidad de porciones</label>
-              <input id="sellPortionsIn" name="portions" type="number" min="1" max="${t.availablePortions}" value="1" required class="w-full bg-bgBase border border-cardBorder focus:border-lila-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Monto que abona/paga ahora (USD)</label>
-              <input id="sellPaidIn" name="paidAmount" type="number" step="0.01" min="0" value="${order.pricePerPortion}" class="w-full bg-bgBase border border-cardBorder focus:border-emerald-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
-              <p class="text-[10px] text-slate-400 mt-1">Déjalo en 0 si queda debiendo el total.</p>
-            </div>
-            <div id="sellSummary" class="text-xs bg-bgBase border border-cardBorder rounded-xl p-2.5 text-slate-300"></div>
-            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">
-              Confirmar venta
-            </button>
+            <div class="bg-card border border-lila-500/30 rounded-xl p-3 text-xs flex justify-between"><span>${order.recipeName}</span><b class="text-lila-300">${t.availablePortions} disponible(s)</b></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Cliente</label><select name="clientId" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white">${DB.data.clients.map(c => `<option value="${c.id}">${c.name}</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Porciones</label><input name="portions" type="number" min="1" max="${t.availablePortions}" value="1" required class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm font-bold text-white" /></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Abono inicial (USD)</label><input name="paidAmount" type="number" step="0.01" min="0" value="${order.pricePerPortion}" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm font-bold text-white" /></div>
+            <button type="submit" class="w-full glow-lila-sm bg-lila-500 hover:bg-lila-400 text-white font-bold text-sm py-3 rounded-xl transition">Confirmar venta</button>
           </form>
-        `;
-
-        UI.openModal('Vender porciones disponibles', html);
-
-        const updateSum = () => {
-          const porc = Math.min(t.availablePortions, Math.max(1, Number(document.getElementById('sellPortionsIn').value) || 1));
-          const total = porc * order.pricePerPortion;
-          const paid = Math.min(total, Math.max(0, Number(document.getElementById('sellPaidIn').value) || 0));
-          document.getElementById('sellSummary').innerHTML = `Total venta: <b class="text-white">${money(total)}</b> · Queda debiendo: <b class="${total - paid > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">${money(total - paid)}</b>`;
-        };
-        document.getElementById('sellPortionsIn').oninput = updateSum;
-        document.getElementById('sellPaidIn').oninput = updateSum;
-        updateSum();
-
+        `);
         document.getElementById('sellAvailForm').onsubmit = (e) => {
           e.preventDefault();
           const fd = new FormData(e.target);
-          const clientId = fd.get('clientId');
-          const portions = Math.min(t.availablePortions, Math.max(1, Number(fd.get('portions')) || 1));
-          const paidAmount = Math.max(0, Number(fd.get('paidAmount')) || 0);
-
-          order.clients.push({ clientId, portions, paidAmount, createdAt: Date.now() });
+          order.clients.push({ clientId: fd.get('clientId'), portions: Math.min(t.availablePortions, Math.max(1, Number(fd.get('portions')) || 1)), paidAmount: Math.max(0, Number(fd.get('paidAmount')) || 0), createdAt: Date.now() });
           order.updatedAt = Date.now();
-          DB.save();
-          UI.closeModal();
-          UI.toast(`Venta registrada: ${portions} porción(es)`);
-          this.render();
+          DB.save(); UI.closeModal(); this.render(); UI.toast('Venta registrada');
         };
       },
 
@@ -1863,48 +1452,26 @@
         const order = DB.data.orders.find(o => o.id === orderId);
         if (!order) return;
         const t = DB.calcOrderTotals(order);
-
         const clientsHtml = (order.clients || []).map((entry, idx) => {
           const cli = DB.getClient(entry.clientId);
           const col = getColorObj(cli?.color);
           const st = DB.calcOrderClientStats(order, entry);
-
           let badges = '';
           for (let i = 1; i <= entry.portions; i++) {
             const paid = i <= st.paidPortions;
-            badges += `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${paid ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">
-              P${i} ${paid ? 'Pagada' : 'Pendiente'}
-            </span>`;
+            badges += `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${paid ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30' : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'}">P${i} ${paid ? 'Pagada' : 'Pendiente'}</span>`;
           }
-
           return `
             <div class="bg-bgBase border border-cardBorder rounded-xl p-3 space-y-2 relative overflow-hidden">
               <div class="absolute left-0 top-0 bottom-0 w-1.5" style="background:${col.hex};"></div>
               <div class="flex items-start justify-between pl-2">
+                <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full" style="background:${col.hex};"></span><div><p class="text-sm font-bold text-white">${cli ? cli.name : 'Cliente'}</p><p class="text-[11px] text-slate-400">${entry.portions} porción(es) · Pagó ${money(st.paid)} de ${money(st.totalCost)}</p></div></div>
                 <div class="flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full" style="background:${col.hex};"></span>
-                  <div>
-                    <p class="text-sm font-bold text-white">${cli ? cli.name : 'Cliente'}</p>
-                    <p class="text-[11px] text-slate-400">${entry.portions} porción(es) · Pagó ${money(st.paid)} de ${money(st.totalCost)}</p>
-                  </div>
-                </div>
-                <div class="flex items-center gap-2">
-                  <span class="text-xs font-bold ${st.remaining > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">
-                    ${st.remaining > 0.009 ? `Debe ${money(st.remaining)}` : 'Pagada'}
-                  </span>
-                  <button onclick="App.deleteOrderClientEntry('${order.id}', ${idx})" title="Eliminar movimiento" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                  </button>
+                  <span class="text-xs font-bold ${st.remaining > 0.009 ? 'text-rose-400' : 'text-emerald-400'}">${st.remaining > 0.009 ? `Debe ${money(st.remaining)}` : 'Pagada'}</span>
+                  <button onclick="App.deleteOrderClientEntry('${order.id}', ${idx})" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                 </div>
               </div>
               <div class="flex flex-wrap gap-1.5 pl-2">${badges}</div>
-              ${st.remaining > 0.009 ? `
-                <div class="pl-2 pt-1">
-                  <button onclick="App.openPaymentModal('${entry.clientId}', '${order.id}')" class="px-3 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25">
-                    Registrar abono
-                  </button>
-                </div>
-              ` : ''}
             </div>
           `;
         }).join('');
@@ -1916,150 +1483,54 @@
               <div><span class="text-slate-400">Estado:</span> <b class="${order.status === 'entregado' ? 'text-emerald-400' : 'text-amber-300'} uppercase">${order.status}</b></div>
               <div><span class="text-slate-400">Vendido:</span> <b class="text-lila-400">${money(t.totalAmount)}</b></div>
               <div><span class="text-slate-400">Cobrado:</span> <b class="text-emerald-400">${money(t.totalPaid)}</b></div>
-              <div><span class="text-slate-400">Costo receta:</span> <b class="text-slate-200">${money(t.recipeCost)}</b></div>
-              <div><span class="text-slate-400">Ganancia actual:</span> <b class="${t.currentProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${money(t.currentProfit)}</b></div>
             </div>
-            ${t.availablePortions > 0 ? `
-              <button onclick="App.openSellAvailableModal('${order.id}')" class="w-full py-2.5 rounded-xl bg-lila-500 hover:bg-lila-400 text-white text-xs font-bold">
-                Vender ${t.availablePortions} porción(es) disponible(s)
-              </button>
-            ` : ''}
-            ${order.notes ? `<p class="text-xs text-slate-300 bg-bgBase border border-cardBorder rounded-xl p-2.5">${order.notes}</p>` : ''}
             <div class="space-y-2">${clientsHtml}</div>
-            <div class="pt-2 border-t border-cardBorder">
-              <button onclick="App.deleteOrder('${order.id}')" class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/20">
-                Eliminar pedido completo
-              </button>
-            </div>
+            <div class="pt-2 border-t border-cardBorder"><button onclick="App.deleteOrder('${order.id}')" class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/20">Eliminar pedido completo</button></div>
           </div>
         `);
       },
 
-      deleteOrder(orderId) {
-        const order = DB.data.orders.find(o => o.id === orderId);
-        UI.confirm(`¿Eliminar el pedido <b>${order?.recipeName || ''}</b> (${order?.deliveryDate || ''})? Esta acción no se puede deshacer.`, () => {
-          DB.data.orders = DB.data.orders.filter(o => o.id !== orderId);
-          DB.save();
-          UI.closeModal();
-          this.render();
-          UI.toast('Pedido eliminado', 'info');
-        });
-      },
-
-      deleteOrderClientEntry(orderId, entryIdx) {
-        const order = DB.data.orders.find(o => o.id === orderId);
-        const entry = order?.clients?.[entryIdx];
-        if (!entry) return;
-        const cli = DB.getClient(entry.clientId);
-        UI.confirm(`¿Eliminar el movimiento de <b>${cli ? cli.name : 'Cliente'}</b> (${entry.portions} porc.)? Las porciones volverán a estar disponibles.`, () => {
-          order.clients.splice(entryIdx, 1);
-          order.updatedAt = Date.now();
-          DB.save();
-          this.openOrderDetail(orderId);
-          this.render();
-          UI.toast('Movimiento eliminado', 'info');
-        });
-      },
-
-      markOrderDelivered(orderId) {
-        const order = DB.data.orders.find(o => o.id === orderId);
-        if (!order) return;
-        order.status = 'entregado';
-        order.updatedAt = Date.now();
-        DB.save();
-        UI.toast('Pedido movido al Historial');
-        this.render();
-      },
+      deleteOrder(orderId) { const o = DB.data.orders.find(x => x.id === orderId); UI.confirm(`¿Eliminar el pedido <b>${o?.recipeName || ''}</b>?`, () => { DB.data.orders = DB.data.orders.filter(x => x.id !== orderId); DB.save(); UI.closeModal(); this.render(); UI.toast('Pedido eliminado', 'info'); }); },
+      deleteOrderClientEntry(orderId, entryIdx) { const o = DB.data.orders.find(x => x.id === orderId); const e = o?.clients?.[entryIdx]; if (!e) return; UI.confirm(`¿Eliminar este movimiento de ${e.portions} porc.?`, () => { o.clients.splice(entryIdx, 1); o.updatedAt = Date.now(); DB.save(); this.openOrderDetail(orderId); this.render(); UI.toast('Movimiento eliminado', 'info'); }); },
+      markOrderDelivered(orderId) { const o = DB.data.orders.find(x => x.id === orderId); if (!o) return; o.status = 'entregado'; o.updatedAt = Date.now(); DB.save(); this.render(); UI.toast('Pedido movido al Historial'); },
 
       openPaymentModal(preClientId = null, preOrderId = null) {
         const pendingDebtOrders = DB.data.orders.filter(o => DB.calcOrderTotals(o).totalRemaining > 0.009);
-        if (pendingDebtOrders.length === 0) {
-          UI.toast('No hay pedidos con saldo pendiente', 'info');
-          return;
-        }
-
+        if (!pendingDebtOrders.length) return UI.toast('No hay pedidos con saldo pendiente', 'info');
         const firstOrder = (preOrderId && DB.data.orders.find(o => o.id === preOrderId)) || pendingDebtOrders[0];
-
-        const html = `
+        UI.openModal('Registrar Abono', `
           <form id="paymentForm" class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Selecciona el Pedido</label>
-              <select id="payOrderSel" name="orderId" class="w-full bg-bgBase border border-cardBorder focus:border-emerald-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white">
-                ${pendingDebtOrders.map(o => `<option value="${o.id}" ${o.id === firstOrder.id ? 'selected' : ''}>${o.recipeName} (${o.deliveryDate})</option>`).join('')}
-              </select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Cliente</label>
-              <select id="payClientSel" name="clientId" class="w-full bg-bgBase border border-cardBorder focus:border-emerald-500 outline-none rounded-xl px-3 py-2.5 text-sm text-white"></select>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-300 mb-1">Monto del abono (USD)</label>
-              <input id="payAmountInput" type="number" step="0.01" min="0.01" required placeholder="Ej: 5.00" class="w-full bg-bgBase border border-cardBorder focus:border-emerald-500 outline-none rounded-xl px-3 py-2.5 text-sm font-bold text-white" />
-            </div>
-            <div id="payPreview" class="bg-card border border-cardBorder rounded-xl p-3 text-xs text-slate-300"></div>
-            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl transition">
-              Guardar Abono
-            </button>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Pedido</label><select id="payOrderSel" name="orderId" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white">${pendingDebtOrders.map(o => `<option value="${o.id}" ${o.id === firstOrder.id ? 'selected' : ''}>${o.recipeName} (${o.deliveryDate})</option>`).join('')}</select></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Cliente</label><select id="payClientSel" name="clientId" class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm text-white"></select></div>
+            <div><label class="block text-xs font-semibold text-slate-300 mb-1">Monto (USD)</label><input id="payAmountInput" type="number" step="0.01" min="0.01" required class="w-full bg-bgBase border border-cardBorder rounded-xl px-3 py-2.5 text-sm font-bold text-white" /></div>
+            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm py-3 rounded-xl transition">Guardar Abono</button>
           </form>
-        `;
-
-        UI.openModal('Registrar Abono', html);
-
+        `);
         const updateClients = () => {
           const order = DB.data.orders.find(o => o.id === document.getElementById('payOrderSel').value);
-          const sel = document.getElementById('payClientSel');
-          sel.innerHTML = (order.clients || []).map(entry => {
+          document.getElementById('payClientSel').innerHTML = (order.clients || []).map(entry => {
             const c = DB.getClient(entry.clientId);
             const st = DB.calcOrderClientStats(order, entry);
             return `<option value="${entry.clientId}" ${entry.clientId === preClientId ? 'selected' : ''}>${c ? c.name : 'Cliente'} (Debe ${money(st.remaining)})</option>`;
           }).join('');
-          updatePreview();
         };
-
-        const updatePreview = () => {
-          const order = DB.data.orders.find(o => o.id === document.getElementById('payOrderSel').value);
-          const clientId = document.getElementById('payClientSel').value;
-          const entry = order?.clients.find(e => e.clientId === clientId);
-          const amount = Number(document.getElementById('payAmountInput').value) || 0;
-          if (!order || !entry) return;
-          const stBefore = DB.calcOrderClientStats(order, entry);
-          const stAfter = DB.calcOrderClientStats(order, { ...entry, paidAmount: (entry.paidAmount || 0) + amount });
-          document.getElementById('payPreview').innerHTML = `
-            <p>Deuda actual: <b class="text-rose-400">${money(stBefore.remaining)}</b> (${stBefore.paidPortions}/${entry.portions} pagadas)</p>
-            <p class="mt-1">Después del abono: <b class="text-emerald-400">${stAfter.paidPortions}/${entry.portions} pagadas</b> · Restan <b class="text-white">${money(stAfter.remaining)}</b></p>
-          `;
-        };
-
         document.getElementById('payOrderSel').onchange = updateClients;
-        document.getElementById('payClientSel').onchange = updatePreview;
-        document.getElementById('payAmountInput').oninput = updatePreview;
         updateClients();
-
         document.getElementById('paymentForm').onsubmit = (e) => {
           e.preventDefault();
           const order = DB.data.orders.find(o => o.id === document.getElementById('payOrderSel').value);
-          const clientId = document.getElementById('payClientSel').value;
+          const entry = order?.clients.find(x => x.clientId === document.getElementById('payClientSel').value);
           const amount = Number(document.getElementById('payAmountInput').value) || 0;
-          const entry = order?.clients.find(e => e.clientId === clientId);
           if (!entry || amount <= 0) return;
-
           entry.paidAmount = Number(((Number(entry.paidAmount) || 0) + amount).toFixed(2));
           order.updatedAt = Date.now();
-          DB.save();
-          UI.closeModal();
-          UI.toast(`Abono de ${money(amount)} registrado`);
-          this.render();
+          DB.save(); UI.closeModal(); this.render(); UI.toast(`Abono de ${money(amount)} registrado`);
         };
       },
 
-      /* ---------------------------------------------------------------
-       * VISTA 5: HISTORIAL
-       * --------------------------------------------------------------- */
+      /* VISTA 5: HISTORIAL */
       renderHistory() {
-        const list = DB.data.orders
-          .filter(o => this.historyFilter === 'todos' ? true : o.status === 'entregado')
-          .sort((a, b) => (b.deliveryDate || '').localeCompare(a.deliveryDate || ''));
-
+        const list = DB.data.orders.filter(o => this.historyFilter === 'todos' ? true : o.status === 'entregado').sort((a, b) => (b.deliveryDate || '').localeCompare(a.deliveryDate || ''));
         return `
           <div class="animate-fade space-y-3">
             <div class="flex items-center justify-between">
@@ -2069,50 +1540,19 @@
                 <button onclick="App.historyFilter='todos'; App.render();" class="px-2.5 py-1 rounded-lg ${this.historyFilter === 'todos' ? 'bg-lila-500 text-white' : 'text-slate-400'}">Todos</button>
               </div>
             </div>
-
-            ${list.length === 0 ? `
-              <div class="bg-card border border-cardBorder rounded-2xl p-6 text-center text-xs text-slate-400">
-                No hay órdenes en esta vista.
-              </div>
-            ` : list.map(o => {
+            ${list.length === 0 ? `<div class="bg-card border border-cardBorder rounded-2xl p-6 text-center text-xs text-slate-400">No hay órdenes en esta vista.</div>` : list.map(o => {
               const t = DB.calcOrderTotals(o);
               return `
                 <div class="bg-card border border-cardBorder hover:border-lila-500/40 rounded-2xl p-3.5 space-y-2.5 transition">
                   <div onclick="App.openOrderDetail('${o.id}')" class="cursor-pointer space-y-2">
                     <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <p class="text-sm font-bold text-white">${o.recipeName}</p>
-                        <p class="text-[11px] text-slate-400">${o.deliveryDate} · ${t.assignedPortions}/${t.fixedTotal} vendidas</p>
-                      </div>
+                      <div><p class="text-sm font-bold text-white">${o.recipeName}</p><p class="text-[11px] text-slate-400">${o.deliveryDate} · ${t.assignedPortions}/${t.fixedTotal} vendidas</p></div>
                       <div class="flex items-center gap-1.5 flex-shrink-0">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.totalRemaining <= 0.009 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">
-                          ${t.totalRemaining <= 0.009 ? 'Pagado' : `Debe ${money(t.totalRemaining)}`}
-                        </span>
-                        <button onclick="event.stopPropagation(); App.deleteOrder('${o.id}')" title="Eliminar orden" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 hover:bg-rose-500/20 flex items-center justify-center">
-                          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-                        </button>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${t.totalRemaining <= 0.009 ? 'bg-emerald-500/15 text-emerald-300' : 'bg-amber-500/15 text-amber-300'}">${t.totalRemaining <= 0.009 ? 'Pagado' : `Debe ${money(t.totalRemaining)}`}</span>
+                        <button onclick="event.stopPropagation(); App.deleteOrder('${o.id}')" class="w-7 h-7 rounded-lg bg-rose-500/10 border border-rose-500/25 text-rose-400 flex items-center justify-center"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg></button>
                       </div>
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                      ${(o.clients || []).map(entry => {
-                        const c = DB.getClient(entry.clientId);
-                        const col = getColorObj(c?.color);
-                        const st = DB.calcOrderClientStats(o, entry);
-                        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-bgBase border border-cardBorder text-slate-200">
-                          <span class="w-2 h-2 rounded-full" style="background:${col.hex};"></span>
-                          ${c ? c.name : 'Cliente'}: ${st.paidPortions}/${entry.portions} pag.
-                        </span>`;
-                      }).join('')}
                     </div>
                   </div>
-                  ${t.availablePortions > 0 ? `
-                    <div class="pt-1 border-t border-cardBorder flex items-center justify-between">
-                      <span class="text-[11px] font-semibold text-lila-300">${t.availablePortions} disponible(s)</span>
-                      <button onclick="App.openSellAvailableModal('${o.id}')" class="px-2.5 py-1 rounded-lg bg-lila-500 hover:bg-lila-400 text-white text-[10px] font-bold">
-                        Vender disponibles
-                      </button>
-                    </div>
-                  ` : ''}
                 </div>
               `;
             }).join('')}
@@ -2120,39 +1560,26 @@
         `;
       },
 
-      /* ---------------------------------------------------------------
-       * VISTA 6: SYNC (BACKUP JSON & ESTADO FIREBASE)
-       * --------------------------------------------------------------- */
+      /* VISTA 6: SYNC */
       renderSync() {
+        const user = window.FirebaseSync?.currentUser;
         return `
           <div class="animate-fade space-y-4">
             <div class="bg-card border border-lila-500/40 rounded-2xl p-4 space-y-2">
-              <div class="flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <h2 class="text-sm font-bold text-white">Almacenamiento Local Activo</h2>
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full ${user ? 'bg-emerald-400' : 'bg-lila-400'}"></span><h2 class="text-sm font-bold text-white">${user ? `Conectado: ${user.email}` : 'Almacenamiento Local Activo'}</h2></div>
+              <p class="text-xs text-slate-400">Último guardado: ${new Date(DB.data.lastUpdated).toLocaleString()}</p>
+              <div class="grid grid-cols-2 gap-2 pt-2">
+                <button onclick="App.syncPullCloud()" class="py-2.5 rounded-xl bg-bgBase border border-cardBorder text-slate-200 text-xs font-bold hover:border-lila-500/40">Descargar nube</button>
+                <button onclick="App.syncPushCloud()" class="py-2.5 rounded-xl bg-lila-500/20 border border-lila-500/40 text-lila-300 text-xs font-bold hover:bg-lila-500/30">Subir a nube</button>
               </div>
-              <p class="text-xs text-slate-400 leading-relaxed">
-                Arquitectura centralizada <code class="text-lila-300">DB</code> con IDs únicos y timestamps lista para conectarse a Firebase Firestore cuando lo necesites.
-              </p>
-              <p class="text-[11px] text-slate-500">Último guardado: ${new Date(DB.data.lastUpdated).toLocaleString()}</p>
             </div>
-
             <div class="bg-card border border-cardBorder rounded-2xl p-4 space-y-2.5">
-              <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wide">Respaldo JSON</h3>
-              <button onclick="App.exportJSON()" class="w-full py-2.5 rounded-xl bg-lila-500/20 border border-lila-500/40 text-lila-300 text-xs font-bold hover:bg-lila-500/30">
-                Exportar respaldo (.json)
-              </button>
-              <label class="block w-full py-2.5 rounded-xl bg-bgBase border border-cardBorder text-center text-slate-300 text-xs font-bold hover:border-lila-500/40 cursor-pointer">
-                Importar respaldo (.json)
-                <input type="file" accept=".json,application/json" onchange="App.importJSON(event)" class="hidden" />
-              </label>
+              <h3 class="text-xs font-bold text-slate-300 uppercase">Respaldo JSON</h3>
+              <button onclick="App.exportJSON()" class="w-full py-2.5 rounded-xl bg-lila-500/20 border border-lila-500/40 text-lila-300 text-xs font-bold">Exportar respaldo (.json)</button>
+              <label class="block w-full py-2.5 rounded-xl bg-bgBase border border-cardBorder text-center text-slate-300 text-xs font-bold cursor-pointer">Importar respaldo (.json)<input type="file" accept=".json,application/json" onchange="App.importJSON(event)" class="hidden" /></label>
             </div>
-
-            <div class="bg-card border border-cardBorder rounded-2xl p-4 space-y-2.5">
-              <h3 class="text-xs font-bold text-slate-300 uppercase tracking-wide">Datos de prueba</h3>
-              <button onclick="App.resetSampleData()" class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold hover:bg-rose-500/20">
-                Restablecer datos de ejemplo
-              </button>
+            <div class="bg-card border border-cardBorder rounded-2xl p-4">
+              <button onclick="App.resetSampleData()" class="w-full py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-bold">Restablecer datos de ejemplo</button>
             </div>
           </div>
         `;
@@ -2176,31 +1603,91 @@
         reader.onload = (e) => {
           try {
             const parsed = JSON.parse(e.target.result);
-            if (!parsed.clients || !parsed.recipes || !parsed.supplies) {
-              throw new Error('Formato inválido');
-            }
-            DB.data = parsed;
-            DB.save();
-            this.render();
-            UI.toast('Respaldo importado con éxito');
-          } catch (err) {
-            UI.toast('El archivo JSON no es válido', 'error');
-          }
+            if (!parsed.clients || !parsed.recipes || !parsed.supplies) throw new Error('Formato inválido');
+            DB.data = parsed; DB.save(); this.render(); UI.toast('Respaldo importado');
+          } catch { UI.toast('Archivo JSON no válido', 'error'); }
         };
         reader.readAsText(file);
       },
 
       resetSampleData() {
-        UI.confirm('¿Restablecer todos los datos a los ejemplos iniciales? Esto sobrescribirá tus cambios actuales.', () => {
-          DB.data = DB.createDefaultData();
-          DB.save();
-          this.render();
-          UI.toast('Datos de ejemplo restaurados');
+        UI.confirm('¿Restablecer todos los datos a los ejemplos iniciales?', () => {
+          DB.data = DB.createDefaultData(); DB.save(); this.render(); UI.toast('Datos restaurados');
         });
       }
     };
 
     window.addEventListener('DOMContentLoaded', () => App.init());
+  </script>
+
+  <!-- FIREBASE AUTH + FIRESTORE (CORREO Y CONTRASEÑA, AISLADO POR UID) -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCludPaU4HuUIYTRLmim3ojP9gG94XfGJI",
+      authDomain: "reposteria-app-c2672.firebaseapp.com",
+      projectId: "reposteria-app-c2672",
+      storageBucket: "reposteria-app-c2672.firebasestorage.app",
+      messagingSenderId: "404985895282",
+      appId: "1:404985895282:web:722634c63893aceb0c25eb"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const userDocRef = (uid) => doc(db, 'users', uid, 'appData', 'state');
+
+    window.FirebaseSync = {
+      currentUser: null,
+      isSignedIn() { return Boolean(this.currentUser); },
+      async signIn(email, password) {
+        const cred = await signInWithEmailAndPassword(auth, email, password);
+        this.currentUser = cred.user;
+        return cred.user;
+      },
+      async signOut() {
+        await signOut(auth);
+        this.currentUser = null;
+      },
+      async pushState(data) {
+        if (!this.currentUser) return;
+        await setDoc(userDocRef(this.currentUser.uid), data, { merge: false });
+      },
+      async pullState() {
+        if (!this.currentUser) return null;
+        const snap = await getDoc(userDocRef(this.currentUser.uid));
+        return snap.exists() ? snap.data() : null;
+      }
+    };
+
+    onAuthStateChanged(auth, async (user) => {
+      window.FirebaseSync.currentUser = user;
+      App.updateAuthBadge(user);
+      if (user && DB.data) {
+        try {
+          const cloudData = await window.FirebaseSync.pullState();
+          if (cloudData) {
+            const localTs = Number(DB.data.lastUpdated) || 0;
+            const cloudTs = Number(cloudData.lastUpdated) || 0;
+            if (cloudTs >= localTs) {
+              DB.data = { ...DB.createDefaultData(), ...cloudData };
+              DB.save({ skipCloud: true });
+              App.render();
+            } else {
+              await window.FirebaseSync.pushState(DB.data);
+            }
+          } else {
+            await window.FirebaseSync.pushState(DB.data);
+          }
+        } catch (err) {
+          console.warn('Error sincronizando al iniciar sesión:', err);
+        }
+      }
+      if (App.currentTab === 'sync') App.render();
+    });
   </script>
 </body>
 </html>
